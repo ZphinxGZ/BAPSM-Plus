@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "KZ3trsSe0eQ=",
+  "dgSpecHash": "9Vf9RQQ3YrI=",
   "success": true,
-  "projectFilePath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj",
+  "projectFilePath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-PlusAu\\BAPStockManagement\\BAPStockManagement.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\ZphinxGz\\.nuget\\packages\\azure.core\\1.47.1\\azure.core.1.47.1.nupkg.sha512",
     "C:\\Users\\ZphinxGz\\.nuget\\packages\\azure.identity\\1.14.2\\azure.identity.1.14.2.nupkg.sha512",
@@ -60,33 +60,8 @@
     "C:\\Users\\ZphinxGz\\.nuget\\packages\\system.identitymodel.tokens.jwt\\7.7.1\\system.identitymodel.tokens.jwt.7.7.1.nupkg.sha512",
     "C:\\Users\\ZphinxGz\\.nuget\\packages\\system.io.packaging\\8.0.1\\system.io.packaging.8.0.1.nupkg.sha512",
     "C:\\Users\\ZphinxGz\\.nuget\\packages\\system.memory.data\\8.0.1\\system.memory.data.8.0.1.nupkg.sha512",
-    "C:\\Users\\ZphinxGz\\.nuget\\packages\\system.security.cryptography.pkcs\\9.0.4\\system.security.cryptography.pkcs.9.0.4.nupkg.sha512",
+    "C:\\Users\\ZphinxGz\\.nuget\\packages\\system.security.cryptography.pkcs\\10.0.13\\system.security.cryptography.pkcs.10.0.13.nupkg.sha512",
     "C:\\Users\\ZphinxGz\\.nuget\\packages\\system.security.cryptography.protecteddata\\9.0.4\\system.security.cryptography.protecteddata.9.0.4.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1902",
-      "level": "Warning",
-      "message": "Package 'System.Security.Cryptography.Pkcs' 9.0.4 has a known moderate severity vulnerability, https://github.com/advisories/GHSA-2fmv-rv2c-59x7",
-      "projectPath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj",
-      "warningLevel": 1,
-      "filePath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj",
-      "libraryId": "System.Security.Cryptography.Pkcs",
-      "targetGraphs": [
-        "net10.0"
-      ]
-    },
-    {
-      "code": "NU1903",
-      "level": "Warning",
-      "message": "Package 'System.Security.Cryptography.Pkcs' 9.0.4 has a known high severity vulnerability, https://github.com/advisories/GHSA-846f-f764-76mx",
-      "projectPath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj",
-      "warningLevel": 1,
-      "filePath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj",
-      "libraryId": "System.Security.Cryptography.Pkcs",
-      "targetGraphs": [
-        "net10.0"
-      ]
-    }
-  ]
+  "logs": []
 }
