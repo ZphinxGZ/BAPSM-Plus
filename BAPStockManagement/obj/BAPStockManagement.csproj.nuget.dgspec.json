@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-Plus\\BAPStockManagement\\BAPStockManagement.csproj": {}
+    "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj": {}
   },
   "projects": {
-    "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-Plus\\BAPStockManagement\\BAPStockManagement.csproj": {
+    "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-Plus\\BAPStockManagement\\BAPStockManagement.csproj",
+        "projectUniqueName": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj",
         "projectName": "BAPStockManagement",
-        "projectPath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-Plus\\BAPStockManagement\\BAPStockManagement.csproj",
+        "projectPath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\BAPStockManagement.csproj",
         "packagesPath": "C:\\Users\\ZphinxGz\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-Plus\\BAPStockManagement\\obj\\",
+        "outputPath": "C:\\Users\\ZphinxGz\\Desktop\\Au\\GH\\BAPSM-\\BAPStockManagement\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
