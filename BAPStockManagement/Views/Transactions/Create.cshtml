@@ -1,0 +1,633 @@
+@model BAPStockManagement.ViewModels.Stock.CreateTransactionViewModel
+@{
+    ViewData["Title"] = "บันทึกรายการสต็อก";
+}
+
+<div class="page-header">
+    <div>
+        <h1>บันทึกรายการสต็อก</h1>
+        <p class="subtitle">รับเข้า หรือ จ่ายออกสินค้า</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="form-card">
+            <form asp-action="Create" method="post" id="createTxnForm">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="ProductId" class="form-label"></label>
+                    <input type="search" id="productSearch" class="form-control form-control-sm mb-2"
+                           placeholder="ค้นหาสินค้า..." autocomplete="off" />
+                    <select asp-for="ProductId" asp-items="ViewBag.Products" class="form-select" id="productSelect">
+                        <option value="">-- เลือกสินค้า --</option>
+                    </select>
+                    <span asp-validation-for="ProductId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" id="variantFieldLabel">สี/รุ่น <span class="text-danger">*</span></label>
+                    <input type="hidden" asp-for="VariantId" id="variantHidden" />
+                    <div id="variantChips" class="variant-chip-grid">
+                        <span class="text-muted small fst-italic">เลือกสินค้าก่อน</span>
+                    </div>
+                    @* เก็บข้อมูล variants ทั้งหมดไว้ใน data attribute *@
+                    <div id="variantData" hidden>
+                        @foreach (var variant in ViewBag.Variants)
+                        {
+                            <span data-variant-id="@variant.VariantId"
+                                  data-product-id="@variant.ProductId"
+                                  data-sku="@variant.Sku"
+                                  data-unit="@variant.Unit"
+                                  data-qty-pieces="@variant.QtyPieces"
+                                  data-qty-cases="@variant.QtyCases"
+                                  data-label="@variant.Label"></span>
+                        }
+                    </div>
+                    <span asp-validation-for="VariantId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">ประเภทรายการ <span class="text-danger">*</span></label>
+                    <div class="txn-type-group" role="group">
+                        @{
+                            var transactionTypes = ((IEnumerable<BAPStockManagement.Models.TransactionType>)ViewBag.TransactionTypesList).ToList();
+                        }
+                        @for (var i = 0; i < transactionTypes.Count; i++)
+                        {
+                            var type      = transactionTypes[i];
+                            var isIn      = type.Direction > 0;
+                            var isChecked = Model.TransactionTypeId == type.TransactionTypeId;
+                            var sameDirectionIndex = transactionTypes.Take(i).Count(t => t.Direction == type.Direction);
+                            var typeLabel = isIn
+                                ? (sameDirectionIndex == 0 ? "รับสต็อกเข้า" : "ปรับยอดเพิ่ม")
+                                : (sameDirectionIndex == 0 ? "ขายออก" : "ปรับยอดลง");
+                            <label class="txn-type-pill @(isIn ? "txn-type-pill--in" : "txn-type-pill--out") @(isChecked ? "is-checked" : "")">
+                                <input type="radio" name="TransactionTypeId" value="@type.TransactionTypeId"
+                                       data-direction="@type.Direction"
+                                       @(isChecked ? "checked" : "") />
+                                <i class="bi @(isIn ? "bi-arrow-down-circle" : "bi-arrow-up-circle")"></i>
+                                @typeLabel
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="TransactionTypeId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TxnDate" class="form-label"></label>
+                    <input asp-for="TxnDate" class="form-control js-datepicker" type="text"
+                           value="@Model.TxnDate.ToString("yyyy-MM-dd")"
+                           placeholder="เลือกวันที่" autocomplete="off" />
+                    <span asp-validation-for="TxnDate" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" id="qtyFieldLabel">จำนวน</label>
+                    <input id="QtyValue" class="form-control qty-input" type="text"
+                           inputmode="numeric" autocomplete="off" placeholder="กรอกจำนวน"
+                           value="@(Model.QtyPieces > 0 ? Model.QtyPieces.ToString() : (Model.QtyCases > 0 ? Model.QtyCases.ToString() : null))" />
+                    <input type="hidden" name="QtyPieces" id="QtyPieces" value="@(Model.QtyPieces > 0 ? Model.QtyPieces.ToString() : "0")" />
+                    <input type="hidden" name="QtyCases" id="QtyCases" value="@(Model.QtyCases > 0 ? Model.QtyCases.ToString() : "0")" />
+                    <div class="form-text" id="qtyFieldHint">ระบบจะแยกเป็นชิ้น หรือ กระสอบ/ลัง/เส้น ให้อัตโนมัติตามสินค้าที่เลือก</div>
+                </div>
+
+                <div class="mb-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="addTxnLineBtn">
+                        <i class="bi bi-plus-circle me-1"></i>เพิ่มรายการ
+                    </button>
+                    <div class="form-text">กด Enter เพื่อเพิ่มรายการ แล้วกดบันทึกเมื่อเสร็จ</div>
+                </div>
+
+                <div class="table-responsive mb-3 d-none" id="txnLinesWrap">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>รหัสสินค้า</th>
+                                <th>สี/หน่วย</th>
+                                <th class="text-end">จำนวน</th>
+                                <th class="text-end"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="txnLinesBody"></tbody>
+                    </table>
+                    <div id="txnLinesInputs"></div>
+                </div>
+
+                <div class="mb-3" id="customerPickerWrap">
+                    <label class="form-label">ลูกค้า / ร้าน <span class="text-danger">*</span></label>
+                    <input type="search" id="customerFilter" class="form-control form-control-sm mb-2"
+                           placeholder="ค้นหาชื่อร้าน..." autocomplete="off" />
+                    <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select" id="customerSelect">
+                        <option value="">-- เลือกร้าน --</option>
+                    </select>
+                    <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                    <div class="form-text">ขายออก: เลือกร้านแล้วระบบสร้างบิลขายให้อัตโนมัติ</div>
+                    <input type="hidden" asp-for="RefNo" id="txnRefNo" />
+                </div>
+
+                <div class="mb-3 d-none" id="refNoWrap">
+                    <label class="form-label">ชื่อร้าน / เลขที่อ้างอิง <span class="text-danger">*</span></label>
+                    <input type="text" id="txnRefNoText" class="form-control" value="@Model.RefNo"
+                           placeholder="เช่น ร้าน A, PO-001" maxlength="50" />
+                    <span class="text-danger small" data-valmsg-for="RefNo"></span>
+                </div>
+
+                <input type="hidden" id="saleOutTypeId" value="@ViewBag.SaleOutTypeId" />
+
+                <div class="mb-4">
+                    <label asp-for="Note" class="form-label"></label>
+                    <textarea asp-for="Note" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Note" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-primary" id="createSubmitBtn">
+                        <i class="bi bi-check-lg me-1"></i>บันทึก
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">ยกเลิก</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        /* ── color palette (same as stock page) ── */
+        const palette = [
+            { keys: ['ดำ'],                      bg: '#1e293b', text: '#f8fafc', dot: '#94a3b8' },
+            { keys: ['แดง'],                     bg: '#fee2e2', text: '#991b1b', dot: '#ef4444' },
+            { keys: ['น้ำเงิน'],                 bg: '#dbeafe', text: '#1e40af', dot: '#3b82f6' },
+            { keys: ['ฟ้า','ธงฟ้า'],            bg: '#e0f2fe', text: '#0369a1', dot: '#0ea5e9' },
+            { keys: ['ส้ม'],                     bg: '#ffedd5', text: '#9a3412', dot: '#f97316' },
+            { keys: ['เขียว'],                   bg: '#d1fae5', text: '#065f46', dot: '#10b981' },
+            { keys: ['ชมพูเข้ม','ชมเข้ม','ชมพู','ชม'], bg: '#fce7f3', text: '#9d174d', dot: '#ec4899' },
+            { keys: ['ทอง'],                     bg: '#fef3c7', text: '#78350f', dot: '#f59e0b' },
+            { keys: ['เหลือง','ครีม'],           bg: '#fef9c3', text: '#713f12', dot: '#eab308' },
+            { keys: ['ม่วง'],                    bg: '#ede9fe', text: '#4c1d95', dot: '#8b5cf6' },
+            { keys: ['น้ำตาล','ตาล'],            bg: '#fef3c7', text: '#92400e', dot: '#b45309' },
+            { keys: ['เทา'],                     bg: '#f1f5f9', text: '#475569', dot: '#94a3b8' },
+            { keys: ['ขาว'],                     bg: '#f8fafc', text: '#334155', dot: '#cbd5e1' },
+            { keys: ['วัว'],                     bg: '#fef2f2', text: '#7f1d1d', dot: '#fca5a5' },
+        ];
+        function resolveColor(name) {
+            for (const e of palette) {
+                if (e.keys.some(k => name.includes(k))) return e;
+            }
+            return { bg: '#f4f4f5', text: '#52525b', dot: '#94a3b8' };
+        }
+
+        /* ── elements ── */
+        const form           = document.getElementById('createTxnForm');
+        const productSelect  = document.getElementById('productSelect');
+        const productSearch  = document.getElementById('productSearch');
+        const variantChips   = document.getElementById('variantChips');
+        const variantHidden  = document.getElementById('variantHidden');
+        const variantDataEl  = document.getElementById('variantData');
+        const qtyValueInput  = document.getElementById('QtyValue');
+        const qtyPiecesInput = document.getElementById('QtyPieces');
+        const qtyCasesInput  = document.getElementById('QtyCases');
+        const qtyFieldLabel  = document.getElementById('qtyFieldLabel');
+        const qtyFieldHint   = document.getElementById('qtyFieldHint');
+        const addLineBtn     = document.getElementById('addTxnLineBtn');
+        const linesWrap      = document.getElementById('txnLinesWrap');
+        const linesBody      = document.getElementById('txnLinesBody');
+        const linesInputs    = document.getElementById('txnLinesInputs');
+
+        if (!form || !productSelect || !productSearch || !variantChips || !variantHidden || !variantDataEl ||
+            !qtyValueInput || !qtyPiecesInput || !qtyCasesInput || !addLineBtn || !linesWrap || !linesBody || !linesInputs) return;
+
+        /* read all variants from DOM data */
+        const allVariants = Array.from(variantDataEl.querySelectorAll('[data-variant-id]'))
+            .map(el => ({
+                variantId: el.dataset.variantId,
+                productId: el.dataset.productId,
+                sku:       el.dataset.sku,
+                unit:      el.dataset.unit || '',
+                qtyPieces: Number.parseInt(el.dataset.qtyPieces || '0', 10),
+                qtyCases:  Number.parseInt(el.dataset.qtyCases || '0', 10),
+                label:     el.dataset.label,
+            }));
+
+        const initialVariantId = variantHidden.value;
+        const txnLines = [];
+        const variantFieldLabel = document.getElementById('variantFieldLabel');
+
+        const productOptions = Array.from(productSelect.options).map(option => ({
+            option,
+            value: option.value,
+            text: option.textContent.toLowerCase(),
+        }));
+
+        function filterProducts(query) {
+            const term = query.trim().toLowerCase();
+            productOptions.forEach(({ option, value, text }) => {
+                option.hidden = !!value && !!term && !text.includes(term);
+            });
+        }
+
+        function currentDirection() {
+            const checkedType = form.querySelector('input[name="TransactionTypeId"]:checked');
+            return Number.parseInt(checkedType?.dataset.direction || '0', 10);
+        }
+
+        function stockLabel(v) {
+            if (v.qtyPieces > 0 && v.qtyCases > 0) {
+                return `${v.qtyPieces.toLocaleString()} ชิ้น / ${v.qtyCases.toLocaleString()} กระสอบ/ลัง/เส้น`;
+            }
+            if (v.qtyCases > 0) return `${v.qtyCases.toLocaleString()} กระสอบ/ลัง/เส้น`;
+            return `${v.qtyPieces.toLocaleString()} ชิ้น`;
+        }
+
+        function buildChips(productId) {
+            const direction = currentDirection();
+            const isSale = direction < 0;
+            const filtered = allVariants.filter(v =>
+                v.productId === productId &&
+                (!isSale || v.qtyPieces > 0 || v.qtyCases > 0)
+            );
+            variantChips.innerHTML = '';
+            variantHidden.value = '';
+
+            const caseOnly = filtered.length > 0 &&
+                filtered.every(v => isCaseUnit(v.unit));
+            if (variantFieldLabel) {
+                variantFieldLabel.innerHTML = caseOnly
+                    ? 'หน่วย <span class="text-danger">*</span>'
+                    : 'สี/รุ่น <span class="text-danger">*</span>';
+            }
+
+            if (!filtered.length) {
+                variantChips.innerHTML = productId
+                    ? (isSale
+                        ? '<span class="text-muted small fst-italic">ไม่มีสต็อกให้เบิกออก</span>'
+                        : '<span class="text-muted small fst-italic">ไม่พบหน่วยสินค้า</span>')
+                    : '<span class="text-muted small fst-italic">เลือกสินค้าก่อน</span>';
+                return;
+            }
+
+            filtered.forEach(v => {
+                const col = resolveColor(v.label);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'variant-chip-btn';
+                btn.dataset.variantId = v.variantId;
+                btn.style.setProperty('--chip-bg',   col.bg);
+                btn.style.setProperty('--chip-text', col.text);
+                btn.style.setProperty('--chip-dot',  col.dot);
+
+                const skuEl = document.createElement('code');
+                skuEl.className = 'variant-chip-btn__sku';
+                skuEl.textContent = v.sku;
+
+                const swatch = document.createElement('span');
+                swatch.className = 'color-swatch color-swatch--variant-choice';
+                swatch.title = `${v.label} — คงเหลือ ${stockLabel(v)}`;
+
+                const fill = document.createElement('span');
+                fill.className = 'color-swatch__fill';
+                fill.textContent = isSale ? stockLabel(v) : '';
+
+                const label = document.createElement('span');
+                label.className = 'color-swatch__label';
+                label.textContent = v.label === 'มาตรฐาน' ? (caseOnly ? 'กระสอบ/ลัง/เส้น' : 'มาตรฐาน') : v.label;
+
+                swatch.appendChild(fill);
+                swatch.appendChild(label);
+                btn.appendChild(skuEl);
+                btn.appendChild(swatch);
+                btn.addEventListener('click', () => selectVariant(btn, v.variantId));
+                variantChips.appendChild(btn);
+            });
+
+            // สินค้าหน่วยลัง/มีรุ่นเดียว เลือกให้อัตโนมัติ ไม่ต้องมีสี
+            const preferred = filtered.find(v => v.variantId === initialVariantId) ||
+                (caseOnly ? filtered.find(v => v.label === 'มาตรฐาน') : null) ||
+                (filtered.length === 1 ? filtered[0] : null) ||
+                filtered.find(v => v.label === 'มาตรฐาน') ||
+                filtered[0];
+            if (preferred) {
+                const btn = variantChips.querySelector(`[data-variant-id="${preferred.variantId}"]`);
+                if (btn) selectVariant(btn, preferred.variantId);
+            }
+        }
+
+        function isCaseUnit(unit) {
+            const value = unit || '';
+            return value.includes('ลัง') || value.includes('กระสอบ') || value.includes('เส้น');
+        }
+
+        function isCaseVariant(variant) {
+            return !!variant && isCaseUnit(variant.unit);
+        }
+
+        function updateQtyFieldForVariant(variant) {
+            const caseItem = isCaseVariant(variant);
+            if (qtyFieldLabel) {
+                qtyFieldLabel.textContent = caseItem ? 'จำนวน (กระสอบ/ลัง/เส้น)' : 'จำนวน (ชิ้น)';
+            }
+            if (qtyFieldHint) {
+                qtyFieldHint.textContent = caseItem
+                    ? 'สินค้านี้บันทึกเป็นกระสอบ/ลัง/เส้น'
+                    : 'สินค้านี้บันทึกเป็นชิ้น';
+            }
+            qtyValueInput.placeholder = caseItem ? 'กรอกจำนวนกระสอบ/ลัง/เส้น' : 'กรอกจำนวนชิ้น';
+        }
+
+        function selectVariant(btn, id) {
+            variantChips.querySelectorAll('.variant-chip-btn').forEach(b => b.classList.remove('is-selected'));
+            btn.classList.add('is-selected');
+            variantHidden.value = id;
+            updateQtyFieldForVariant(allVariants.find(v => v.variantId === id));
+        }
+
+        function sanitizeQtyInput(input) {
+            const sanitized = input.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+            if (input.value !== sanitized) input.value = sanitized;
+        }
+
+        function bindQtyInput(input) {
+            input.addEventListener('input', () => sanitizeQtyInput(input));
+            input.addEventListener('focus', () => {
+                if (input.value === '0') input.value = '';
+            });
+        }
+
+        function readQty(input) {
+            const value = Number.parseInt(input.value, 10);
+            return Number.isFinite(value) && value > 0 ? value : 0;
+        }
+
+        function splitQty(variant, qty) {
+            if (isCaseVariant(variant)) {
+                return { qtyPieces: 0, qtyCases: qty };
+            }
+            return { qtyPieces: qty, qtyCases: 0 };
+        }
+
+        function syncHiddenQtyFields(variant) {
+            const qty = readQty(qtyValueInput);
+            const split = splitQty(variant, qty);
+            qtyPiecesInput.value = String(split.qtyPieces);
+            qtyCasesInput.value = String(split.qtyCases);
+        }
+
+        bindQtyInput(qtyValueInput);
+
+        function renderTxnLines() {
+            linesWrap.classList.toggle('d-none', txnLines.length === 0);
+            linesBody.innerHTML = '';
+            linesInputs.innerHTML = '';
+
+            txnLines.forEach((line, index) => {
+                const col = resolveColor(line.label);
+                const tr = document.createElement('tr');
+
+                const skuTd = document.createElement('td');
+                const skuCode = document.createElement('code');
+                skuCode.textContent = line.sku;
+                skuTd.appendChild(skuCode);
+
+                const colorTd = document.createElement('td');
+                const swatch = document.createElement('span');
+                swatch.className = 'color-swatch color-swatch--txn-line';
+                swatch.style.setProperty('--swatch-color', col.dot);
+                swatch.title = line.label;
+                const fill = document.createElement('span');
+                fill.className = 'color-swatch__fill';
+                fill.textContent = line.qtyPieces
+                    ? line.qtyPieces.toLocaleString()
+                    : (line.qtyCases ? line.qtyCases.toLocaleString() : '');
+                const label = document.createElement('span');
+                label.className = 'color-swatch__label';
+                label.textContent = line.label === 'มาตรฐาน' ? 'กระสอบ/ลัง/เส้น' : line.label;
+                swatch.appendChild(fill);
+                swatch.appendChild(label);
+                colorTd.appendChild(swatch);
+
+                const qtyTd = document.createElement('td');
+                qtyTd.className = 'text-end';
+                qtyTd.textContent = line.qtyCases > 0
+                    ? `${line.qtyCases.toLocaleString()} กระสอบ/ลัง/เส้น`
+                    : `${line.qtyPieces.toLocaleString()} ชิ้น`;
+
+                const actionTd = document.createElement('td');
+                actionTd.className = 'text-end';
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn btn-sm btn-outline-danger remove-txn-line';
+                removeBtn.dataset.index = String(index);
+                removeBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                actionTd.appendChild(removeBtn);
+
+                tr.appendChild(skuTd);
+                tr.appendChild(colorTd);
+                tr.appendChild(qtyTd);
+                tr.appendChild(actionTd);
+                linesBody.appendChild(tr);
+
+                const variantInput = document.createElement('input');
+                variantInput.type = 'hidden';
+                variantInput.name = `Lines[${index}].VariantId`;
+                variantInput.value = String(line.variantId);
+                const piecesInput = document.createElement('input');
+                piecesInput.type = 'hidden';
+                piecesInput.name = `Lines[${index}].QtyPieces`;
+                piecesInput.value = String(line.qtyPieces);
+                const casesInput = document.createElement('input');
+                casesInput.type = 'hidden';
+                casesInput.name = `Lines[${index}].QtyCases`;
+                casesInput.value = String(line.qtyCases);
+                linesInputs.appendChild(variantInput);
+                linesInputs.appendChild(piecesInput);
+                linesInputs.appendChild(casesInput);
+            });
+        }
+
+        function addCurrentLine(showAlert = true) {
+            const variantId = variantHidden.value;
+            const variant = allVariants.find(v => v.variantId === variantId);
+            const qty = readQty(qtyValueInput);
+
+            if (!variantId || !variant) {
+                if (showAlert) window.BapAlerts.error('กรุณาเลือกสินค้า/หน่วยก่อนเพิ่มรายการ');
+                return false;
+            }
+
+            if (qty === 0) {
+                if (showAlert) window.BapAlerts.error(isCaseVariant(variant)
+                    ? 'กรุณาระบุจำนวนกระสอบ/ลัง/เส้นอย่างน้อย 1'
+                    : 'กรุณาระบุจำนวนชิ้นอย่างน้อย 1');
+                return false;
+            }
+
+            const { qtyPieces, qtyCases } = splitQty(variant, qty);
+            const existing = txnLines.find(line => line.variantId === variantId);
+            const nextPieces = (existing?.qtyPieces || 0) + qtyPieces;
+            const nextCases = (existing?.qtyCases || 0) + qtyCases;
+
+            if (currentDirection() < 0) {
+                if (nextPieces > variant.qtyPieces || nextCases > variant.qtyCases) {
+                    if (showAlert) {
+                        window.BapAlerts.error(isCaseVariant(variant)
+                            ? `สต็อกไม่เพียงพอ (คงเหลือ ${variant.qtyCases.toLocaleString()} กระสอบ/ลัง/เส้น)`
+                            : `สต็อกไม่เพียงพอ (คงเหลือ ${variant.qtyPieces.toLocaleString()} ชิ้น)`);
+                    }
+                    return false;
+                }
+            }
+
+            if (existing) {
+                existing.qtyPieces += qtyPieces;
+                existing.qtyCases += qtyCases;
+            } else {
+                txnLines.push({
+                    variantId,
+                    sku: variant.sku,
+                    label: variant.label,
+                    qtyPieces,
+                    qtyCases
+                });
+            }
+
+            qtyValueInput.value = '';
+            qtyPiecesInput.value = '0';
+            qtyCasesInput.value = '0';
+            renderTxnLines();
+            productSearch.focus();
+            productSearch.select();
+            return true;
+        }
+
+        productSelect.addEventListener('change', () => {
+            buildChips(productSelect.value);
+        });
+
+        productSearch.addEventListener('input', () => filterProducts(productSearch.value));
+        addLineBtn.addEventListener('click', () => addCurrentLine());
+
+        linesBody.addEventListener('click', (e) => {
+            const removeBtn = e.target.closest('.remove-txn-line');
+            if (!removeBtn) return;
+
+            txnLines.splice(Number.parseInt(removeBtn.dataset.index, 10), 1);
+            renderTxnLines();
+        });
+
+        /* Enter = เพิ่มรายการ (ไม่บันทึก) */
+        form.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            if (e.target.tagName === 'TEXTAREA') return;
+            if (e.target.closest('#createSubmitBtn')) return;
+            e.preventDefault();
+            if (e.target.closest('button, a')) return;
+            addCurrentLine();
+        });
+
+        // กัน Enter/submit อัตโนมัติ — บันทึกเฉพาะปุ่ม
+        form.addEventListener('submit', (e) => e.preventDefault());
+
+        function syncShopFields() {
+            const saleOutTypeId = document.getElementById('saleOutTypeId')?.value;
+            const selectedType = form.querySelector('input[name="TransactionTypeId"]:checked');
+            const isSaleOut = selectedType && saleOutTypeId && selectedType.value === saleOutTypeId;
+            const customerWrap = document.getElementById('customerPickerWrap');
+            const refWrap = document.getElementById('refNoWrap');
+            const customerSelect = document.getElementById('customerSelect');
+            const refNoInput = document.getElementById('txnRefNo');
+            const refNoText = document.getElementById('txnRefNoText');
+
+            if (isSaleOut) {
+                customerWrap?.classList.remove('d-none');
+                refWrap?.classList.add('d-none');
+                if (customerSelect) customerSelect.disabled = false;
+                if (refNoText) refNoText.disabled = true;
+                const opt = customerSelect?.selectedOptions?.[0];
+                if (refNoInput && opt && opt.value) {
+                    const label = (opt.textContent || '').replace(/^\d+\s*—\s*/, '').replace(/\s*\(.*\)\s*$/, '').trim();
+                    refNoInput.value = label.slice(0, 50);
+                }
+            } else {
+                customerWrap?.classList.add('d-none');
+                refWrap?.classList.remove('d-none');
+                if (customerSelect) {
+                    customerSelect.value = '';
+                    customerSelect.disabled = true;
+                }
+                if (refNoText) refNoText.disabled = false;
+                if (refNoInput && refNoText) refNoInput.value = refNoText.value.trim();
+            }
+        }
+
+        document.getElementById('customerFilter')?.addEventListener('input', (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            const select = document.getElementById('customerSelect');
+            if (!select) return;
+            [...select.options].forEach((opt, idx) => {
+                if (idx === 0) return;
+                opt.hidden = q && !(opt.textContent || '').toLowerCase().includes(q);
+            });
+        });
+        document.getElementById('customerSelect')?.addEventListener('change', syncShopFields);
+
+        document.getElementById('createSubmitBtn')?.addEventListener('click', () => {
+            syncShopFields();
+            const saleOutTypeId = document.getElementById('saleOutTypeId')?.value;
+            const selectedType = form.querySelector('input[name="TransactionTypeId"]:checked');
+            const isSaleOut = selectedType && saleOutTypeId && selectedType.value === saleOutTypeId;
+            const customerSelect = document.getElementById('customerSelect');
+            const refNoText = document.getElementById('txnRefNoText');
+            const refNoInput = document.getElementById('txnRefNo');
+
+            if (isSaleOut) {
+                if (!customerSelect?.value) {
+                    customerSelect?.classList.add('is-invalid');
+                    customerSelect?.focus();
+                    return;
+                }
+                customerSelect.classList.remove('is-invalid');
+            } else {
+                if (!refNoText?.value.trim()) {
+                    refNoText?.classList.add('is-invalid');
+                    refNoText?.focus();
+                    return;
+                }
+                refNoText.classList.remove('is-invalid');
+                if (refNoInput) refNoInput.value = refNoText.value.trim();
+            }
+
+            if (txnLines.length === 0) {
+                const variant = allVariants.find(v => v.variantId === variantHidden.value);
+                syncHiddenQtyFields(variant);
+                const hasDraftQty = readQty(qtyValueInput) > 0;
+                if (hasDraftQty) addCurrentLine(false);
+            }
+
+            if (txnLines.length === 0) {
+                window.BapAlerts.error('กรุณาเพิ่มรายการอย่างน้อย 1 รายการ');
+                return;
+            }
+
+            HTMLFormElement.prototype.submit.call(form);
+        });
+
+        /* init */
+        if (productSelect.value) buildChips(productSelect.value);
+        syncShopFields();
+
+        /* ── txn-type pill toggle ── */
+        document.querySelectorAll('.txn-type-pill input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                document.querySelectorAll('.txn-type-pill').forEach(p => p.classList.remove('is-checked'));
+                if (radio.checked) radio.closest('.txn-type-pill').classList.add('is-checked');
+                buildChips(productSelect.value);
+                syncShopFields();
+            });
+        });
+    })();
+    </script>
+}

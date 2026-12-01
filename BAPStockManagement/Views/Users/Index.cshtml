@@ -1,0 +1,169 @@
+@model IEnumerable<BAPStockManagement.ViewModels.Users.UserListItemViewModel>
+@{
+    ViewData["Title"] = "จัดการผู้ใช้";
+}
+
+<div class="page-header">
+    <div>
+        <h1>จัดการผู้ใช้</h1>
+        <p class="subtitle">สร้างและกำหนดสิทธิ์ผู้ใช้งานระบบ</p>
+    </div>
+    <div class="page-actions">
+        <button type="button" class="btn btn-primary open-user-modal">
+            <i class="bi bi-person-plus me-1"></i>สร้างผู้ใช้
+        </button>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>อีเมล</th>
+                    <th>บทบาท</th>
+                    <th>สถานะ</th>
+                    <th class="text-end">จัดการ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td class="fw-medium">@user.Email</td>
+                        <td><span class="badge bg-secondary">@user.Role</span></td>
+                        <td>
+                            @if (user.IsLocked)
+                            {
+                                <span class="badge bg-danger">ปิดใช้งาน</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">ใช้งาน</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form asp-action="Delete" asp-route-id="@user.Id" method="post" class="d-inline"
+                                  data-bap-confirm="ยืนยันการลบผู้ใช้ @user.Email หรือไม่?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-labelledby="createUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title" id="createUserModalLabel">
+                    <i class="bi bi-person-plus text-primary me-2"></i>สร้างผู้ใช้
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="createUserModalBody">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="text-muted small mt-2">กำลังโหลด...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            function initUserModalForm() {
+                const form = document.getElementById('createUserForm');
+                const submitBtn = document.getElementById('userModalSubmitBtn');
+                if (!form || !submitBtn) return;
+
+                if (window.jQuery?.validator?.unobtrusive) {
+                    window.jQuery.validator.unobtrusive.parse(form);
+                }
+
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังบันทึก...';
+
+                    try {
+                        const res = await fetch('@Url.Action("Create", "Users")', {
+                            method: 'POST',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            body: new FormData(form)
+                        });
+
+                        const responseText = await res.text();
+                        let data = null;
+                        try { data = JSON.parse(responseText); } catch (_) {}
+
+                        if (res.ok && data?.success === true) {
+                            bootstrap.Modal.getInstance(document.getElementById('createUserModal')).hide();
+                            await window.BapAlerts.success(data.message || 'สร้างผู้ใช้สำเร็จ');
+                            location.reload();
+                            return;
+                        }
+
+                        const message = data
+                            ? window.BapAlerts.messageFromPayload(data, 'บันทึกข้อมูลไม่สำเร็จ')
+                            : window.BapAlerts.messageFromHtml(responseText, 'บันทึกข้อมูลไม่สำเร็จ');
+                        await window.BapAlerts.error(message);
+                        if (res.status === 400 && responseText) {
+                            document.getElementById('createUserModalBody').innerHTML = responseText;
+                            initUserModalForm();
+                        } else {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i>บันทึก';
+                        }
+                    } catch {
+                        await window.BapAlerts.error('เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่');
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i>บันทึก';
+                    }
+                });
+            }
+
+            document.querySelectorAll('.open-user-modal').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const modalEl = document.getElementById('createUserModal');
+                    const modalBody = document.getElementById('createUserModalBody');
+
+                    modalBody.innerHTML =
+                        '<div class="text-center py-5"><div class="spinner-border text-primary"></div>' +
+                        '<p class="text-muted small mt-2">กำลังโหลด...</p></div>';
+
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+                    try {
+                        const res = await fetch('@Url.Action("CreateModal", "Users")', {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        });
+
+                        if (res.ok) {
+                            modalBody.innerHTML = await res.text();
+                            initUserModalForm();
+                        } else {
+                            modalBody.innerHTML = '<div class="alert alert-danger m-2">โหลดฟอร์มไม่สำเร็จ กรุณาลองใหม่</div>';
+                            await window.BapAlerts.errorFromResponse(res, 'โหลดฟอร์มไม่สำเร็จ กรุณาลองใหม่');
+                        }
+                    } catch {
+                        modalBody.innerHTML = '<div class="alert alert-danger m-2">เกิดข้อผิดพลาดในการเชื่อมต่อ</div>';
+                        await window.BapAlerts.error('เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่');
+                    }
+                });
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,1042 @@
+@model BAPStockManagement.ViewModels.Home.HomeDashboardViewModel
+
+@{
+    ViewData["Title"] = "หน้าแรก";
+    var name = User.Identity?.Name?.Split('@')[0] ?? "ผู้ใช้";
+    var maxCategoryStock = Math.Max(Model.CategoryStockChartItems.Select(i => i.QtyPieces).DefaultIfEmpty(0).Max(), 1);
+    var maxDailyMovement = Math.Max(Model.DailyMovementChartItems.Select(i => Math.Max(i.InPieces, i.OutPieces)).DefaultIfEmpty(0).Max(), 1);
+}
+
+<div id="dashboardSectionCarousel" class="carousel slide dashboard-section-carousel mb-4" data-bs-interval="false" data-bs-touch="false" aria-label="เนื้อหาแดชบอร์ด">
+    <div class="carousel-inner">
+        <div class="carousel-item @(!Model.ShowSmartStock ? "active" : null)">
+            <div class="greeting-bar">
+                <h1>สวัสดี, @name 👋</h1>
+                <p>ยินดีต้อนรับสู่ระบบจัดการสต็อกสินค้า BAP Stock</p>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card stat-primary h-100">
+                        <div>
+                            <div class="stat-label">สินค้า active</div>
+                            <div class="stat-value">@Model.ActiveProductCount.ToString("N0")</div>
+                            <div class="stat-sub">@Model.ActiveVariantCount.ToString("N0") สี/รุ่น ใน @Model.ActiveCategoryCount.ToString("N0") หมวดหมู่</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-tags"></i></div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card stat-success h-100">
+                        <div>
+                            <div class="stat-label">คงเหลือทั้งหมด</div>
+                            <div class="stat-value">@Model.TotalPieces.ToString("N0")</div>
+                            <div class="stat-sub">@Model.TotalCases.ToString("N0") กระสอบ/ลัง/เส้น</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-boxes"></i></div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card stat-warning h-100">
+                        <div>
+                            <div class="stat-label">ใกล้หมด</div>
+                            <div class="stat-value">@Model.LowStockProductCount.ToString("N0")</div>
+                            <div class="stat-sub">สินค้าเหลือไม่เกิน 10 ชิ้น</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card stat-danger h-100">
+                        <div>
+                            <div class="stat-label">หมดสต็อก</div>
+                            <div class="stat-value">@Model.OutOfStockProductCount.ToString("N0")</div>
+                            <div class="stat-sub">สินค้าไม่มีคงเหลือ</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-dash-circle"></i></div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card stat-info h-100">
+                        <div>
+                            <div class="stat-label">รับเข้าเดือนนี้</div>
+                            <div class="stat-value">@Model.MonthInPieces.ToString("N0")</div>
+                            <div class="stat-sub">ชิ้น</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-arrow-down-circle"></i></div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card stat-secondary h-100">
+                        <div>
+                            <div class="stat-label">จ่ายออกเดือนนี้</div>
+                            <div class="stat-value">@Model.MonthOutPieces.ToString("N0")</div>
+                            <div class="stat-sub">ชิ้น</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-arrow-up-circle"></i></div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card stat-primary h-100">
+                        <div>
+                            <div class="stat-label">รายการเดือนนี้</div>
+                            <div class="stat-value">@Model.MonthTransactionCount.ToString("N0")</div>
+                            <div class="stat-sub">ล่าสุด @(Model.LastTransactionAt?.ToString("dd/MM/yyyy HH:mm") ?? "ยังไม่มีรายการ")</div>
+                        </div>
+                        <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="row g-3">
+                <div class="col-xl-5">
+                    <div class="chart-card h-100">
+                        <div class="chart-card__header">
+                            <div>
+                                <h2>สต็อกตามหมวดหมู่</h2>
+                                <p>Top 6 หมวดหมู่ที่มีจำนวนคงเหลือสูงสุด</p>
+                            </div>
+                            <i class="bi bi-bar-chart"></i>
+                        </div>
+
+                        @if (Model.CategoryStockChartItems.Count == 0)
+                        {
+                            <div class="chart-empty">ยังไม่มีข้อมูลสต็อกสำหรับแสดงกราฟ</div>
+                        }
+                        else
+                        {
+                            <div class="category-bar-list">
+                                @foreach (var item in Model.CategoryStockChartItems)
+                                {
+                                    var percent = Math.Max((int)Math.Round(item.QtyPieces * 100.0 / maxCategoryStock), 3);
+                                    <div class="category-bar-row">
+                                        <div class="category-bar-meta">
+                                            <span>@item.CategoryName</span>
+                                            <strong>@item.QtyPieces.ToString("N0")</strong>
+                                        </div>
+                                        <div class="category-bar-track">
+                                            <div class="category-bar-fill" style="width: @percent%;"></div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                </div>
+
+                <div class="col-xl-7">
+                    <div class="chart-card h-100">
+                        <div class="chart-card__header">
+                            <div>
+                                <h2>รับเข้า / จ่ายออก เดือนนี้</h2>
+                                <p>เทียบจำนวนชิ้นรายวันในเดือนปัจจุบัน</p>
+                            </div>
+                            <div class="chart-legend">
+                                <span><i class="legend-dot legend-dot--in"></i>รับเข้า</span>
+                                <span><i class="legend-dot legend-dot--out"></i>จ่ายออก</span>
+                            </div>
+                        </div>
+
+                        @if (Model.DailyMovementChartItems.Count == 0)
+                        {
+                            <div class="chart-empty">ยังไม่มีรายการเดือนนี้</div>
+                        }
+                        else
+                        {
+                            <div class="daily-chart">
+                                @foreach (var item in Model.DailyMovementChartItems)
+                                {
+                                    var inHeight = Math.Max((int)Math.Round(item.InPieces * 100.0 / maxDailyMovement), item.InPieces > 0 ? 4 : 0);
+                                    var outHeight = Math.Max((int)Math.Round(item.OutPieces * 100.0 / maxDailyMovement), item.OutPieces > 0 ? 4 : 0);
+                                    <div class="daily-chart__day" title="วันที่ @item.Label: รับเข้า @item.InPieces.ToString("N0"), จ่ายออก @item.OutPieces.ToString("N0")">
+                                        <div class="daily-chart__bars">
+                                            <span class="daily-chart__bar daily-chart__bar--in" style="height: @inHeight%;"></span>
+                                            <span class="daily-chart__bar daily-chart__bar--out" style="height: @outHeight%;"></span>
+                                        </div>
+                                        <div class="daily-chart__label">@item.Label</div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="carousel-item @(Model.ShowSmartStock ? "active" : null)">
+            @await Html.PartialAsync("_SmartStockAiDashboard", Model.SmartStock)
+        </div>
+    </div>
+
+    <div class="dashboard-section-carousel__navigation d-flex justify-content-center align-items-center">
+        <div class="carousel-indicators dashboard-section-carousel__indicators">
+            <button type="button" data-bs-target="#dashboardSectionCarousel" data-bs-slide-to="0"
+                    class="@(!Model.ShowSmartStock ? "active" : null)" aria-current="@(!Model.ShowSmartStock ? "true" : null)" aria-label="หน้า 1"></button>
+            <button type="button" data-bs-target="#dashboardSectionCarousel" data-bs-slide-to="1"
+                    class="@(Model.ShowSmartStock ? "active" : null)" aria-current="@(Model.ShowSmartStock ? "true" : null)" aria-label="หน้า 2"></button>
+        </div>
+    </div>
+
+</div>
+<div class="modal fade" id="topUsedDetailsModal" tabindex="-1" aria-labelledby="topUsedDetailsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title fs-5" id="topUsedDetailsModalTitle">รายละเอียด Top 5 สินค้าที่มีการใช้มากที่สุด</h2>
+                    <p class="stock-prediction-modal__subtitle mb-0">ยอดจ่ายออกย้อนหลัง 30 วัน แบ่งตามช่วงละ 5 วัน</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+            </div>
+            <div class="modal-body">
+                @if (Model.TopUsedProducts.Count == 0)
+                {
+                    <div class="chart-empty">ยังไม่มีรายการจ่ายออกในช่วง 30 วันที่ผ่านมา</div>
+                }
+                else
+                {
+                    <div class="dashboard-top-details">
+                        @foreach (var item in Model.TopUsedProducts)
+                        {
+                            var maxBucket = Math.Max(item.TrendBuckets.DefaultIfEmpty(0).Max(), 1);
+                            var changeValue = item.ChangePercent.GetValueOrDefault();
+                            var changeLabel = !item.HasPreviousPeriodUsage
+                                ? "ไม่มีข้อมูลช่วงก่อนหน้า"
+                                : changeValue > 0
+                                    ? $"เพิ่มขึ้น {changeValue:N0}%"
+                                    : changeValue < 0
+                                        ? $"ลดลง {Math.Abs(changeValue):N0}%"
+                                        : "ทรงตัว";
+
+                            <article class="dashboard-top-details__item">
+                                <div class="dashboard-top-details__header">
+                                    <div>
+                                        <strong>@item.Sku</strong>
+                                        <span>@item.ProductName</span>
+                                    </div>
+                                    <span>@changeLabel</span>
+                                </div>
+                                <div class="dashboard-top-details__metrics">
+                                    <span>จ่ายออก 30 วัน <strong>@item.UsedQuantity.ToString("N0") @item.Unit</strong></span>
+                                    <span>คงเหลือ <strong>@item.CurrentStock.ToString("N0") @item.Unit</strong></span>
+                                </div>
+                                <div class="dashboard-top-details__buckets">
+                                    @for (var index = 0; index < item.TrendBuckets.Count; index++)
+                                    {
+                                        var quantity = item.TrendBuckets[index];
+                                        var height = Math.Max(quantity * 100d / maxBucket, quantity > 0 ? 8 : 0);
+                                        <div class="dashboard-top-details__bucket">
+                                            <div class="dashboard-top-details__bar" title="@quantity.ToString("N0") @item.Unit">
+                                                <span style="height: @height.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                                            </div>
+                                            <strong>@quantity.ToString("N0")</strong>
+                                            <small>วันที่ @(index * 5 + 1)-@Math.Min((index + 1) * 5, 30)</small>
+                                        </div>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="stockActionsModal" tabindex="-1" aria-labelledby="stockActionsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title fs-5" id="stockActionsModalTitle">สินค้าทั้งหมดที่ต้องติดตาม</h2>
+                    <p class="stock-prediction-modal__subtitle mb-0">@Model.StockActionItems.Count.ToString("N0") รายการ จากข้อมูลสต็อกและยอดขายจริง</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+            </div>
+            <div class="modal-body">
+                @if (Model.StockActionItems.Count == 0)
+                {
+                    <div class="chart-empty">ยังไม่มีสินค้าเข้าเกณฑ์เสี่ยงหรือใกล้หมดในขณะนี้</div>
+                }
+                else
+                {
+                    <div class="dashboard-ai-modal-list">
+                        @foreach (var item in Model.StockActionItems)
+                        {
+                            var riskLabel = item.RiskLevel switch
+                            {
+                                BAPStockManagement.ViewModels.Home.StockRiskLevel.Critical => "วิกฤต",
+                                BAPStockManagement.ViewModels.Home.StockRiskLevel.Warning => "เสี่ยง",
+                                BAPStockManagement.ViewModels.Home.StockRiskLevel.Normal => "ปกติ",
+                                _ => "ข้อมูลไม่พอ"
+                            };
+                            var riskClass = item.RiskLevel switch
+                            {
+                                BAPStockManagement.ViewModels.Home.StockRiskLevel.Critical => "dashboard-urgent-product__badge--critical",
+                                BAPStockManagement.ViewModels.Home.StockRiskLevel.Warning => "dashboard-urgent-product__badge--warning",
+                                BAPStockManagement.ViewModels.Home.StockRiskLevel.Normal => "dashboard-urgent-product__badge--normal",
+                                _ => "dashboard-urgent-product__badge--unknown"
+                            };
+                            var trendLabel = item.SalesTrend switch
+                            {
+                                BAPStockManagement.ViewModels.Home.StockSalesTrend.Increasing => "เพิ่มขึ้น",
+                                BAPStockManagement.ViewModels.Home.StockSalesTrend.Decreasing => "ลดลง",
+                                BAPStockManagement.ViewModels.Home.StockSalesTrend.Stable => "ทรงตัว",
+                                _ => "ข้อมูลไม่พอ"
+                            };
+
+                            <article class="dashboard-ai-modal-item">
+                                <div class="dashboard-ai-modal-item__header">
+                                    <div class="dashboard-ai-modal-item__identity">
+                                        <strong>@item.Sku</strong>
+                                        <span>@item.ProductName</span>
+                                    </div>
+                                    <span class="dashboard-urgent-product__badge @riskClass">@riskLabel</span>
+                                </div>
+                                <div class="dashboard-ai-modal-item__facts">
+                                    <span>คงเหลือ <strong>@item.CurrentStock.ToString("N0") @item.Unit</strong></span>
+                                    @if (item.AverageDailySales.HasValue)
+                                    {
+                                        <span>เฉลี่ย <strong>@item.AverageDailySales.Value.ToString("0.##") @item.Unit/วัน</strong></span>
+                                        <span>แนวโน้ม <strong>@trendLabel</strong></span>
+                                    }
+                                    @if (item.DaysUntilStockout.HasValue)
+                                    {
+                                        <span>คาดว่าจะหมดใน <strong>@Math.Ceiling(item.DaysUntilStockout.Value).ToString("N0") วัน</strong></span>
+                                    }
+                                    @if (item.EstimatedStockoutDate.HasValue)
+                                    {
+                                        <span>วันที่คาดการณ์ <strong>@item.EstimatedStockoutDate.Value.ToString("dd/MM/yyyy")</strong></span>
+                                    }
+                                </div>
+                                <p class="dashboard-ai-modal-item__recommendation">@item.Recommendation</p>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary"
+                                        data-stock-analysis
+                                        data-sku="@item.Sku"
+                                        data-product="@item.ProductName"
+                                        data-stock="@item.CurrentStock"
+                                        data-unit="@item.Unit"
+                                        data-average="@(item.AverageDailySales?.ToString("0.##") ?? string.Empty)"
+                                        data-days="@(item.DaysUntilStockout?.ToString("0.##") ?? string.Empty)"
+                                        data-date="@(item.EstimatedStockoutDate?.ToString("dd/MM/yyyy") ?? string.Empty)"
+                                        data-risk="@riskLabel"
+                                        data-trend="@trendLabel"
+                                        data-window="@(item.AnalysisWindowDays?.ToString() ?? string.Empty)"
+                                        data-history-available="@item.AnalysisWindowDays.HasValue.ToString().ToLowerInvariant()"
+                                        data-recommendation="@item.Recommendation"
+                                        data-history="@System.Text.Json.JsonSerializer.Serialize(item.SalesHistory)">
+                                    <i class="bi bi-clipboard-data" aria-hidden="true"></i> ดูรายละเอียดการวิเคราะห์
+                                </button>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="smartRestockInfoModal" tabindex="-1" aria-labelledby="smartRestockInfoModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="smartRestockInfoModalTitle">ยังสร้างรายการสั่งซื้อไม่ได้</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+            </div>
+            <div class="modal-body">
+                <p>ระบบปัจจุบันยังไม่มีโมดูลใบสั่งซื้อหรือข้อมูลจัดซื้อที่จำเป็น จึงยังคำนวณจำนวนซื้อและสร้างรายการสั่งซื้อจริงไม่ได้</p>
+                <p class="mb-0">ต้องมี Lead Time, Safety Stock, Target Coverage, จำนวนรับเข้าที่ยังมาไม่ถึง, จำนวนที่จอง, MOQ และหน่วยบรรจุ ก่อนเปิดใช้การแนะนำจำนวนซื้อได้</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">รับทราบ</button>
+            </div>
+        </div>
+    </div>
+</div>
+@await Html.PartialAsync("_SmartRestockItemsModal", Model)
+@await Html.PartialAsync("_SmartRestockAnalysisModal")
+<div class="modal fade" id="stockPredictionModal" tabindex="-1" aria-labelledby="stockPredictionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content stock-risk-analysis-modal">
+            <div class="modal-header">
+                <div class="stock-risk-analysis-modal__heading">
+                    <span class="dashboard-ai-card__label dashboard-ai-card__label--risk">OUTBOUND / STOCK RISK</span>
+                    <h2 class="modal-title fs-5" id="stockPredictionModalTitle">AI คาดการณ์สินค้าเสี่ยงขาดสต็อก</h2>
+                    <p class="stock-prediction-modal__subtitle mb-0" id="stockPredictionModalSubtitle"></p>
+                </div>
+                <div class="stock-risk-analysis-modal__actions">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="returnToStockActionsButton" hidden>
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i> กลับไปรายการทั้งหมด
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+                </div>
+            </div>
+            <div class="modal-body stock-risk-analysis">
+                <section class="stock-risk-analysis__insight" role="status">
+                    <div class="stock-risk-analysis__insight-heading">
+                        <span class="stock-risk-analysis__icon"><i class="bi bi-activity" aria-hidden="true"></i></span>
+                        <div>
+                            <span>ผลประเมินความเสี่ยง</span>
+                            <strong id="predictionModalStatus">กำลังประเมิน</strong>
+                        </div>
+                        <span class="stock-risk-analysis__risk-badge" id="predictionModalRiskBadge">-</span>
+                    </div>
+                    <div class="stock-prediction-modal__recommendation" id="predictionModalRecommendation"></div>
+                    <p class="stock-prediction-modal__reason" id="predictionModalReason"></p>
+                </section>
+
+                <div class="stock-prediction-modal__metrics stock-risk-analysis__metrics">
+                    <div><span>คงเหลือ</span><strong id="predictionModalStock">-</strong></div>
+                    <div><span>เฉลี่ยจ่ายออก/วัน</span><strong id="predictionModalAverage">-</strong></div>
+                    <div><span>คาดว่าจะหมด</span><strong id="predictionModalDays">-</strong></div>
+                    <div><span>วันที่คาดการณ์</span><strong id="predictionModalDate">-</strong></div>
+                    <div><span>แนวโน้ม</span><strong id="predictionModalTrend">-</strong></div>
+                </div>
+
+                <section class="stock-risk-analysis__chart-card">
+                    <div class="stock-risk-analysis__section-heading">
+                        <span class="stock-risk-analysis__section-icon"><i class="bi bi-bar-chart-line" aria-hidden="true"></i></span>
+                        <div>
+                            <h3>ยอดขายย้อนหลัง 30 วัน</h3>
+                            <p>ใช้ดูปริมาณจ่ายออกที่นำมาประกอบการคาดการณ์</p>
+                        </div>
+                    </div>
+                    <div class="stock-risk-analysis__empty" id="predictionHistoryEmpty" hidden>
+                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                        <div>
+                            <strong>ยังไม่มีประวัติยอดขายเพียงพอ</strong>
+                            <span>ระบบจะไม่สร้างกราฟหรือแนวโน้มจากข้อมูลที่ไม่มี</span>
+                        </div>
+                    </div>
+                    <svg id="predictionHistoryChart" class="stock-prediction-chart" viewBox="0 0 600 190" role="img" aria-label="กราฟยอดขายย้อนหลัง 30 วัน"></svg>
+                </section>
+
+                <section class="stock-risk-analysis__chart-card">
+                    <div class="stock-risk-analysis__section-heading">
+                        <span class="stock-risk-analysis__section-icon"><i class="bi bi-graph-down-arrow" aria-hidden="true"></i></span>
+                        <div>
+                            <h3>แนวโน้มสต็อกตามอัตราจ่ายออกเฉลี่ย</h3>
+                            <p>ประมาณการจากสต็อกคงเหลือและยอดจ่ายออกต่อวัน</p>
+                        </div>
+                    </div>
+                    <div class="stock-risk-analysis__empty" id="predictionForecastEmpty" hidden>
+                        <i class="bi bi-clipboard2-data" aria-hidden="true"></i>
+                        <div>
+                            <strong>ยังคาดการณ์แนวโน้มสต็อกไม่ได้</strong>
+                            <span>ต้องมีประวัติยอดขายที่เพียงพอก่อนจึงจะแสดงกราฟได้</span>
+                        </div>
+                    </div>
+                    <svg id="predictionForecastChart" class="stock-prediction-chart" viewBox="0 0 600 190" role="img" aria-label="กราฟคาดการณ์สต็อก"></svg>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            var carousel = document.getElementById('dashboardSectionCarousel');
+            var track = carousel && carousel.querySelector('.carousel-inner');
+            if (!carousel || !track || !window.PointerEvent) return;
+
+            var slides = Array.prototype.slice.call(track.querySelectorAll('.carousel-item'));
+            var indicators = Array.prototype.slice.call(carousel.querySelectorAll('.carousel-indicators [data-bs-slide-to]'));
+            var gesture = null;
+            var settling = false;
+            var swipeStartThreshold = 8;
+            var snapDuration = 280;
+
+            function activeSlide() {
+                return slides.find(function (slide) { return slide.classList.contains('active'); });
+            }
+
+            function adjacentSlide(index, direction) {
+                var offset = direction < 0 ? 1 : -1;
+                return slides[(index + offset + slides.length) % slides.length];
+            }
+
+            function clearSlideStyles(slide) {
+                if (!slide) return;
+                slide.classList.remove('dashboard-carousel-drag-current', 'dashboard-carousel-drag-neighbor');
+                slide.style.removeProperty('transform');
+                slide.style.removeProperty('transition');
+            }
+
+            function resetGesture() {
+                if (!gesture) return;
+                window.clearTimeout(gesture.timeout);
+                clearSlideStyles(gesture.active);
+                clearSlideStyles(gesture.neighbor);
+                track.classList.remove('is-pointer-dragging', 'is-pointer-settling');
+                carousel.classList.remove('is-pointer-pressed', 'is-pointer-dragging');
+                gesture = null;
+                settling = false;
+            }
+
+            function updateIndicators(index) {
+                indicators.forEach(function (indicator, indicatorIndex) {
+                    var isActive = indicatorIndex === index;
+                    indicator.classList.toggle('active', isActive);
+                    if (isActive) {
+                        indicator.setAttribute('aria-current', 'true');
+                    } else {
+                        indicator.removeAttribute('aria-current');
+                    }
+                });
+            }
+
+            function setDirection(direction) {
+                var currentIndex = slides.indexOf(gesture.active);
+                if (gesture.neighbor) clearSlideStyles(gesture.neighbor);
+                gesture.direction = direction;
+                gesture.neighbor = adjacentSlide(currentIndex, direction);
+                gesture.neighbor.classList.add('dashboard-carousel-drag-neighbor');
+                gesture.neighbor.style.transition = 'none';
+            }
+
+            function updateDrag(deltaX) {
+                var direction = deltaX < 0 ? -1 : 1;
+                if (direction !== gesture.direction) setDirection(direction);
+
+                gesture.active.style.transform = 'translate3d(' + deltaX + 'px, 0, 0)';
+                var neighborOffset = direction < 0
+                    ? gesture.width + deltaX
+                    : -gesture.width + deltaX;
+                gesture.neighbor.style.transform = 'translate3d(' + neighborOffset + 'px, 0, 0)';
+            }
+
+            function finishGesture(commit) {
+                if (!gesture) return;
+                var completed = gesture;
+                var toIndex = completed.neighbor ? slides.indexOf(completed.neighbor) : slides.indexOf(completed.active);
+
+                if (commit && completed.neighbor) {
+                    completed.active.classList.remove('active');
+                    completed.neighbor.classList.add('active');
+                    updateIndicators(toIndex);
+                }
+
+                resetGesture();
+            }
+
+            function settleGesture(commit) {
+                if (!gesture || !gesture.dragging || !gesture.neighbor) {
+                    resetGesture();
+                    return;
+                }
+
+                settling = true;
+                track.classList.add('is-pointer-settling');
+                gesture.active.style.transition = 'transform ' + snapDuration + 'ms cubic-bezier(0.2, 0.7, 0.2, 1)';
+                gesture.neighbor.style.transition = 'transform ' + snapDuration + 'ms cubic-bezier(0.2, 0.7, 0.2, 1)';
+                void track.offsetWidth;
+
+                if (commit) {
+                    gesture.active.style.transform = 'translate3d(' + (gesture.direction * gesture.width) + 'px, 0, 0)';
+                    gesture.neighbor.style.transform = 'translate3d(0, 0, 0)';
+                } else {
+                    gesture.active.style.transform = 'translate3d(0, 0, 0)';
+                    var initialNeighborOffset = gesture.direction < 0 ? gesture.width : -gesture.width;
+                    gesture.neighbor.style.transform = 'translate3d(' + initialNeighborOffset + 'px, 0, 0)';
+                }
+
+                var currentSlide = gesture.active;
+                var onTransitionEnd = function (event) {
+                    if (event.target !== currentSlide || event.propertyName !== 'transform') return;
+                    currentSlide.removeEventListener('transitionend', onTransitionEnd);
+                    finishGesture(commit);
+                };
+                currentSlide.addEventListener('transitionend', onTransitionEnd);
+                gesture.timeout = window.setTimeout(function () {
+                    currentSlide.removeEventListener('transitionend', onTransitionEnd);
+                    finishGesture(commit);
+                }, snapDuration + 100);
+            }
+
+            function releasePointer(pointerId) {
+                if (carousel.hasPointerCapture && carousel.hasPointerCapture(pointerId)) {
+                    carousel.releasePointerCapture(pointerId);
+                }
+            }
+
+            carousel.addEventListener('pointerdown', function (event) {
+                if (gesture || settling || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+                if (!event.target.closest('.carousel-inner')) return;
+                if (event.target.closest('button, a, input, select, textarea, [role="button"], [data-bs-toggle], [contenteditable="true"], svg, canvas, [title], .daily-chart, .category-bar-list, [data-smart-stock-chart], .stock-prediction-chart')) return;
+                if (track.querySelector('.carousel-item-next, .carousel-item-prev')) return;
+
+                var current = activeSlide();
+                if (!current || slides.length < 2) return;
+
+                gesture = {
+                    pointerId: event.pointerId,
+                    startX: event.clientX,
+                    startY: event.clientY,
+                    width: track.clientWidth,
+                    active: current,
+                    neighbor: null,
+                    direction: 0,
+                    dragging: false,
+                    timeout: 0
+                };
+                if (event.pointerType === 'mouse') carousel.classList.add('is-pointer-pressed');
+                carousel.setPointerCapture(event.pointerId);
+            });
+
+            carousel.addEventListener('pointermove', function (event) {
+                if (!gesture || event.pointerId !== gesture.pointerId || settling) return;
+                var deltaX = event.clientX - gesture.startX;
+                var deltaY = event.clientY - gesture.startY;
+
+                if (!gesture.dragging) {
+                    if (Math.abs(deltaX) < swipeStartThreshold && Math.abs(deltaY) < swipeStartThreshold) return;
+                    if (Math.abs(deltaY) >= Math.abs(deltaX)) {
+                        var pointerId = gesture.pointerId;
+                        resetGesture();
+                        releasePointer(pointerId);
+                        return;
+                    }
+
+                    gesture.dragging = true;
+                    track.classList.add('is-pointer-dragging');
+                    gesture.active.classList.add('dashboard-carousel-drag-current');
+                    carousel.classList.add('is-pointer-dragging', 'is-pointer-pressed');
+                }
+
+                event.preventDefault();
+                updateDrag(deltaX);
+            });
+
+            carousel.addEventListener('pointerup', function (event) {
+                if (!gesture || event.pointerId !== gesture.pointerId) return;
+                var pointerId = gesture.pointerId;
+                if (!gesture.dragging) {
+                    resetGesture();
+                    releasePointer(pointerId);
+                    return;
+                }
+
+                var deltaX = event.clientX - gesture.startX;
+                var threshold = Math.max(48, Math.min(120, gesture.width * 0.18));
+                settleGesture(Math.abs(deltaX) >= threshold);
+                releasePointer(pointerId);
+            });
+
+            carousel.addEventListener('pointercancel', function (event) {
+                if (!gesture || event.pointerId !== gesture.pointerId) return;
+                settleGesture(false);
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            var stockPageItems = document.querySelectorAll('[data-stock-page-item]');
+            var stockPageLabel = document.querySelector('[data-stock-page-label]');
+            var stockPagePrevious = document.querySelector('[data-stock-page-prev]');
+            var stockPageNext = document.querySelector('[data-stock-page-next]');
+            var stockPageScroller = document.querySelector('.dashboard-risk-list');
+            var stockPageSize = 3;
+            var stockPageCount = Math.ceil(stockPageItems.length / stockPageSize);
+            var currentStockPage = 0;
+
+            if (stockPageItems.length > 0 && stockPageLabel && stockPagePrevious && stockPageNext) {
+                function renderStockPage() {
+                    var start = currentStockPage * stockPageSize;
+                    var end = Math.min(start + stockPageSize, stockPageItems.length);
+
+                    stockPageItems.forEach(function (item, index) {
+                        item.hidden = index < start || index >= end;
+                    });
+                    if (stockPageScroller) stockPageScroller.scrollTop = 0;
+                    stockPageLabel.textContent =
+                        (start + 1).toLocaleString('th-TH') + '–' + end.toLocaleString('th-TH') +
+                        ' / ' + stockPageItems.length.toLocaleString('th-TH');
+                    stockPagePrevious.disabled = currentStockPage === 0;
+                    stockPageNext.disabled = currentStockPage >= stockPageCount - 1;
+                }
+
+                stockPagePrevious.addEventListener('click', function () {
+                    if (currentStockPage > 0) {
+                        currentStockPage--;
+                        renderStockPage();
+                    }
+                });
+                stockPageNext.addEventListener('click', function () {
+                    if (currentStockPage < stockPageCount - 1) {
+                        currentStockPage++;
+                        renderStockPage();
+                    }
+                });
+            }
+
+            var modal = document.getElementById('stockPredictionModal');
+            if (!modal) return;
+
+            var stockActionsModalElement = document.getElementById('stockActionsModal');
+            var stockActionsModal = bootstrap.Modal.getOrCreateInstance(stockActionsModalElement);
+            var predictionModal = bootstrap.Modal.getOrCreateInstance(modal);
+            var returnToStockActionsButton = document.getElementById('returnToStockActionsButton');
+            var shouldReturnToStockActions = false;
+
+            stockActionsModalElement.addEventListener('click', function (event) {
+                var trigger = event.target.closest('[data-stock-analysis]');
+                if (!trigger) return;
+
+                shouldReturnToStockActions = true;
+                stockActionsModalElement.addEventListener('hidden.bs.modal', function openAnalysis() {
+                    stockActionsModalElement.removeEventListener('hidden.bs.modal', openAnalysis);
+                    predictionModal.show(trigger);
+                });
+                stockActionsModal.hide();
+            });
+
+            modal.addEventListener('show.bs.modal', function () {
+                returnToStockActionsButton.hidden = !shouldReturnToStockActions;
+            });
+            modal.addEventListener('hidden.bs.modal', function () {
+                returnToStockActionsButton.hidden = true;
+                if (shouldReturnToStockActions) {
+                    shouldReturnToStockActions = false;
+                    stockActionsModal.show();
+                }
+            });
+            returnToStockActionsButton.addEventListener('click', function () {
+                predictionModal.hide();
+            });
+
+            var historyChart = document.getElementById('predictionHistoryChart');
+            var forecastChart = document.getElementById('predictionForecastChart');
+            var historyEmpty = document.getElementById('predictionHistoryEmpty');
+            var forecastEmpty = document.getElementById('predictionForecastEmpty');
+            var riskBadge = document.getElementById('predictionModalRiskBadge');
+            var riskStatus = document.getElementById('predictionModalStatus');
+            var svgNamespace = 'http://www.w3.org/2000/svg';
+
+            function createSvgElement(name, attributes, text) {
+                var element = document.createElementNS(svgNamespace, name);
+                Object.keys(attributes || {}).forEach(function (key) {
+                    element.setAttribute(key, attributes[key]);
+                });
+                if (text !== undefined) element.textContent = text;
+                return element;
+            }
+
+            function getPointQuantity(point) {
+                return Number(point.quantity !== undefined ? point.quantity : point.Quantity) || 0;
+            }
+
+            function renderHistory(history) {
+                historyChart.replaceChildren();
+                var maxQuantity = Math.max.apply(null, [1].concat(history.map(getPointQuantity)));
+                historyChart.appendChild(createSvgElement('line', { x1: 24, y1: 151, x2: 588, y2: 151, class: 'stock-prediction-chart__axis' }));
+
+                history.forEach(function (point, index) {
+                    var quantity = getPointQuantity(point);
+                    var x = 28 + index * 18.5;
+                    var height = quantity * 116 / maxQuantity;
+                    historyChart.appendChild(createSvgElement('rect', {
+                        x: x,
+                        y: 150 - height,
+                        width: 11,
+                        height: height,
+                        rx: 2,
+                        class: 'stock-prediction-chart__bar'
+                    }));
+
+                    if (index % 5 === 0 || index === history.length - 1) {
+                        historyChart.appendChild(createSvgElement('text', {
+                            x: x + 5.5,
+                            y: 174,
+                            'text-anchor': 'middle',
+                            class: 'stock-prediction-chart__label'
+                        }, point.label !== undefined ? point.label : point.Label));
+                    }
+                });
+            }
+
+            function renderForecast(stock, average, days) {
+                forecastChart.replaceChildren();
+                var maxStock = Math.max(stock, 1);
+                var horizon = Math.min(days, 30);
+                var projectedStock = Math.max(stock - average * horizon, 0);
+                var startY = 150 - stock * 116 / maxStock;
+                var endY = 150 - projectedStock * 116 / maxStock;
+
+                forecastChart.appendChild(createSvgElement('line', { x1: 30, y1: 151, x2: 580, y2: 151, class: 'stock-prediction-chart__axis' }));
+                forecastChart.appendChild(createSvgElement('line', {
+                    x1: 34,
+                    y1: startY,
+                    x2: 574,
+                    y2: endY,
+                    class: 'stock-prediction-chart__forecast'
+                }));
+                forecastChart.appendChild(createSvgElement('circle', { cx: 34, cy: startY, r: 4, class: 'stock-prediction-chart__point' }));
+                forecastChart.appendChild(createSvgElement('circle', { cx: 574, cy: endY, r: 4, class: 'stock-prediction-chart__point' }));
+                forecastChart.appendChild(createSvgElement('text', { x: 34, y: 174, class: 'stock-prediction-chart__label' }, 'วันนี้ · ' + stock));
+                forecastChart.appendChild(createSvgElement('text', {
+                    x: 574,
+                    y: 174,
+                    'text-anchor': 'end',
+                    class: 'stock-prediction-chart__label'
+                }, 'อีก ' + horizon.toFixed(0) + ' วัน · ' + projectedStock.toFixed(1)));
+            }
+
+            modal.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+
+                var historyAvailable = trigger.dataset.historyAvailable === 'true';
+                var average = Number(trigger.dataset.average);
+                var days = Number(trigger.dataset.days);
+                var stock = Number(trigger.dataset.stock) || 0;
+                var unit = trigger.dataset.unit || '';
+                var history = JSON.parse(trigger.dataset.history || '[]');
+                var risk = trigger.dataset.risk || 'ข้อมูลไม่เพียงพอ';
+                var normalizedRisk = risk.toLowerCase();
+                var riskModifier = normalizedRisk.indexOf('วิกฤต') >= 0 || normalizedRisk.indexOf('critical') >= 0
+                    ? 'critical'
+                    : normalizedRisk.indexOf('เสี่ยง') >= 0 || normalizedRisk.indexOf('warning') >= 0
+                        ? 'warning'
+                        : normalizedRisk.indexOf('ปกติ') >= 0 || normalizedRisk.indexOf('normal') >= 0
+                            ? 'normal'
+                            : 'unknown';
+                var riskStatusText = riskModifier === 'critical'
+                    ? 'ควรจัดการเร่งด่วน'
+                    : riskModifier === 'warning'
+                        ? 'ควรเตรียมจัดการ'
+                        : riskModifier === 'normal'
+                            ? 'ยังไม่พบความเสี่ยงเร่งด่วน'
+                            : 'ข้อมูลยังไม่เพียงพอ';
+
+                document.getElementById('stockPredictionModalSubtitle').textContent =
+                    (trigger.dataset.sku || '') +
+                    (trigger.dataset.product ? ' · ' + trigger.dataset.product : '');
+                document.getElementById('predictionModalStock').textContent = stock.toLocaleString('th-TH') + ' ' + unit;
+                document.getElementById('predictionModalAverage').textContent = historyAvailable
+                    ? average.toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' ' + unit + '/วัน'
+                    : 'ข้อมูลไม่เพียงพอ';
+                document.getElementById('predictionModalDays').textContent = trigger.dataset.days !== '' && Number.isFinite(days)
+                    ? Math.ceil(days).toLocaleString('th-TH') + ' วัน'
+                    : 'ยังประเมินไม่ได้';
+                document.getElementById('predictionModalDate').textContent = trigger.dataset.date || 'ยังประเมินไม่ได้';
+                document.getElementById('predictionModalTrend').textContent = trigger.dataset.trend || '';
+                riskStatus.textContent = riskStatusText;
+                riskBadge.textContent = risk;
+                riskBadge.className = 'stock-risk-analysis__risk-badge stock-risk-analysis__risk-badge--' + riskModifier;
+                historyChart.hidden = !historyAvailable;
+                historyEmpty.hidden = historyAvailable;
+                forecastChart.hidden = !historyAvailable;
+                forecastEmpty.hidden = historyAvailable;
+
+                if (historyAvailable) {
+                    renderHistory(history);
+                    renderForecast(stock, average, days);
+                }
+
+                var reason = historyAvailable
+                    ? 'คำนวณจากยอดขายในบิลที่เชื่อมกับสต็อกย้อนหลัง ' + (trigger.dataset.window || '90') +
+                        ' วัน เปรียบเทียบแนวโน้มกับช่วง 30 วันก่อนหน้า ระดับความเสี่ยง: ' + (trigger.dataset.risk || '') + '.'
+                    : 'ไม่พบประวัติยอดขายในบิลที่เชื่อมกับสต็อกย้อนหลัง 90 วัน จึงไม่แสดงค่าคาดการณ์ที่ไม่มีข้อมูลรองรับ.';
+                if (stock <= 0) {
+                    reason += ' ยอดคงเหลือปัจจุบันเป็น 0 จึงจัดเป็นวิกฤตจากข้อมูลสต็อกจริง แม้ไม่มีประวัติยอดขาย.';
+                }
+                document.getElementById('predictionModalReason').textContent = reason;
+                document.getElementById('predictionModalRecommendation').textContent = trigger.dataset.recommendation || '';
+            });
+
+            var restockItemsModalElement = document.getElementById('smartRestockItemsModal');
+            var restockAnalysisModalElement = document.getElementById('smartRestockAnalysisModal');
+            var restockItemsModal = bootstrap.Modal.getOrCreateInstance(restockItemsModalElement);
+            var restockAnalysisModal = bootstrap.Modal.getOrCreateInstance(restockAnalysisModalElement);
+            var restockInboundChart = document.getElementById('smartRestockInboundChart');
+            var restockInboundEmpty = document.getElementById('smartRestockInboundEmpty');
+            var shouldReturnToRestockItems = false;
+
+            function renderRestockInboundHistory(history) {
+                restockInboundChart.replaceChildren();
+                var maxQuantity = Math.max.apply(null, [1].concat(history.map(getPointQuantity)));
+                restockInboundChart.appendChild(createSvgElement('line', {
+                    x1: 24,
+                    y1: 151,
+                    x2: 588,
+                    y2: 151,
+                    class: 'stock-prediction-chart__axis'
+                }));
+
+                history.forEach(function (point, index) {
+                    var quantity = getPointQuantity(point);
+                    var x = 28 + index * 18.5;
+                    var height = quantity * 116 / maxQuantity;
+                    restockInboundChart.appendChild(createSvgElement('rect', {
+                        x: x,
+                        y: 150 - height,
+                        width: 11,
+                        height: height,
+                        rx: 2,
+                        class: 'stock-prediction-chart__inbound-bar'
+                    }));
+
+                    if (index % 5 === 0 || index === history.length - 1) {
+                        restockInboundChart.appendChild(createSvgElement('text', {
+                            x: x + 5.5,
+                            y: 174,
+                            'text-anchor': 'middle',
+                            class: 'stock-prediction-chart__label'
+                        }, point.label !== undefined ? point.label : point.Label));
+                    }
+                });
+            }
+
+            document.addEventListener('click', function (event) {
+                var target = event.target;
+                if (!target || !target.closest) return;
+                var trigger = target.closest('[data-smart-restock-analysis]');
+                if (!trigger) return;
+
+                if (restockItemsModalElement.contains(trigger)) {
+                    shouldReturnToRestockItems = true;
+                    restockItemsModalElement.addEventListener('hidden.bs.modal', function openRestockAnalysis() {
+                        restockItemsModalElement.removeEventListener('hidden.bs.modal', openRestockAnalysis);
+                        restockAnalysisModal.show(trigger);
+                    });
+                    restockItemsModal.hide();
+                    return;
+                }
+
+                restockAnalysisModal.show(trigger);
+            });
+
+            restockAnalysisModalElement.addEventListener('hidden.bs.modal', function () {
+                if (shouldReturnToRestockItems) {
+                    shouldReturnToRestockItems = false;
+                    restockItemsModal.show();
+                }
+            });
+
+            restockAnalysisModalElement.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+
+                var stock = Number(trigger.dataset.stock) || 0;
+                var unit = trigger.dataset.unit || '';
+                var average = Number(trigger.dataset.average);
+                var days = Number(trigger.dataset.days);
+                var history = JSON.parse(trigger.dataset.inboundHistory || '[]');
+                var hasInboundHistory = history.some(function (point) {
+                    return getPointQuantity(point) > 0;
+                });
+                var priority = trigger.dataset.priority || 'ข้อมูลไม่เพียงพอ';
+                var priorityModifier = priority.indexOf('เร่ง') >= 0
+                    ? 'urgent'
+                    : priority.indexOf('เตรียม') >= 0
+                        ? 'prepare'
+                        : priority.indexOf('เฝ้าระวัง') >= 0
+                            ? 'monitor'
+                            : 'unknown';
+
+                document.getElementById('smartRestockAnalysisModalSubtitle').textContent =
+                    (trigger.dataset.sku || '') +
+                    (trigger.dataset.product ? ' · ' + trigger.dataset.product : '');
+                document.getElementById('smartRestockAnalysisPriority').textContent = priority;
+                var priorityBadge = document.getElementById('smartRestockAnalysisPriorityBadge');
+                priorityBadge.textContent = priority;
+                priorityBadge.className =
+                    'smart-restock-analysis__priority-badge smart-restock-analysis__priority-badge--' + priorityModifier;
+                document.getElementById('smartRestockAnalysisReason').textContent =
+                    trigger.dataset.decisionReason || '';
+                document.getElementById('smartRestockAnalysisStock').textContent =
+                    stock.toLocaleString('th-TH') + ' ' + unit;
+                document.getElementById('smartRestockAnalysisAverage').textContent =
+                    trigger.dataset.average !== ''
+                        ? average.toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' ' + unit + '/วัน'
+                        : 'ข้อมูลไม่เพียงพอ';
+                document.getElementById('smartRestockAnalysisDays').textContent =
+                    trigger.dataset.days !== '' && Number.isFinite(days)
+                        ? 'ประมาณ ' + Math.ceil(days).toLocaleString('th-TH') + ' วัน' +
+                            (trigger.dataset.date ? ' · ' + trigger.dataset.date : '')
+                        : 'ยังประเมินไม่ได้';
+                document.getElementById('smartRestockAnalysisSalesTrend').textContent =
+                    trigger.dataset.salesTrend || 'ข้อมูลไม่เพียงพอ';
+                document.getElementById('smartRestockAnalysisRisk').textContent =
+                    trigger.dataset.risk || 'ข้อมูลไม่เพียงพอ';
+                document.getElementById('smartRestockAnalysisInboundRecent').textContent =
+                    Number(trigger.dataset.inboundRecent || 0).toLocaleString('th-TH') + ' ' + unit;
+                document.getElementById('smartRestockAnalysisInboundPrevious').textContent =
+                    Number(trigger.dataset.inboundPrevious || 0).toLocaleString('th-TH') + ' ' + unit;
+                document.getElementById('smartRestockAnalysisInboundTrend').textContent =
+                    trigger.dataset.inboundTrend || 'ข้อมูลไม่เพียงพอ';
+                restockInboundChart.hidden = !hasInboundHistory;
+                restockInboundEmpty.hidden = hasInboundHistory;
+                if (hasInboundHistory) renderRestockInboundHistory(history);
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            var simulation = document.querySelector('[data-dashboard-simulation]');
+            if (!simulation) return;
+
+            var productSelect = simulation.querySelector('[data-simulation-product]');
+            var quantityRange = simulation.querySelector('[data-simulation-range]');
+            var quantityOutput = simulation.querySelector('[data-simulation-quantity]');
+            var unitOutput = simulation.querySelector('[data-simulation-unit]');
+            var currentStockOutput = simulation.querySelector('[data-simulation-current]');
+            var currentStockUnitOutput = simulation.querySelector('[data-simulation-current-unit]');
+            var simulatedStockOutput = simulation.querySelector('[data-simulation-stock]');
+            var simulatedStockUnitOutput = simulation.querySelector('[data-simulation-stock-unit]');
+            var coverageOutput = simulation.querySelector('[data-simulation-coverage]');
+            var rangeMaxLabel = simulation.querySelector('[data-simulation-max-label]');
+
+            function formatQuantity(value) {
+                return Number(value).toLocaleString('th-TH');
+            }
+
+            function updateSimulation(resetQuantity) {
+                var selectedProduct = productSelect.options[productSelect.selectedIndex];
+                var currentStock = Number(selectedProduct.dataset.stock) || 0;
+                var recentUsage = Number(selectedProduct.dataset.usage) || 0;
+                var unit = selectedProduct.dataset.unit || '';
+                var maxQuantity = Math.max(Number(selectedProduct.dataset.max) || 0, 1);
+
+                quantityRange.max = String(maxQuantity);
+                if (resetQuantity) {
+                    quantityRange.value = String(Math.max(Math.ceil(maxQuantity / 2), 1));
+                } else if (Number(quantityRange.value) > maxQuantity) {
+                    quantityRange.value = String(maxQuantity);
+                }
+
+                var additionalQuantity = Number(quantityRange.value) || 0;
+                var simulatedStock = currentStock + additionalQuantity;
+                var rangeProgress = maxQuantity > 0 ? additionalQuantity * 100 / maxQuantity : 0;
+                var coverageDays = recentUsage > 0
+                    ? Math.floor(simulatedStock * 30 / recentUsage)
+                    : 0;
+
+                quantityOutput.textContent = formatQuantity(additionalQuantity);
+                unitOutput.textContent = unit;
+                currentStockOutput.textContent = formatQuantity(currentStock);
+                currentStockUnitOutput.textContent = unit;
+                simulatedStockOutput.textContent = formatQuantity(simulatedStock);
+                simulatedStockUnitOutput.textContent = unit;
+                coverageOutput.textContent = formatQuantity(coverageDays) + ' วัน';
+                rangeMaxLabel.textContent = formatQuantity(maxQuantity) + ' ' + unit;
+                quantityRange.style.setProperty('--range-progress', rangeProgress + '%');
+            }
+
+            productSelect.addEventListener('change', function () {
+                updateSimulation(true);
+            });
+            quantityRange.addEventListener('input', function () {
+                updateSimulation(false);
+            });
+        })();
+    </script>
+    <script src="~/js/smart-stock-dashboard.js" asp-append-version="true"></script>
+}

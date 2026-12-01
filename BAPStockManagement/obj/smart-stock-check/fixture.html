@@ -1,0 +1,611 @@
+
+<section class="smart-stock-live" data-smart-stock-dashboard aria-labelledby="smartStockHeading">
+    <header class="smart-stock-live__heading mb-3">
+        <div class="section-heading">
+            <h2 id="smartStockHeading">BAPSM+ Smart Stock AI</h2>
+            <p class="mb-0">พยากรณ์ยอดขายรายสัปดาห์จากยอดขายและสต็อกในระบบ</p>
+        </div>
+        <form method="get" action="/#smartStockHeading" class="smart-stock-live__period" data-smart-stock-period>
+            <label for="smartStockForecastDate" class="form-label mb-1">วันที่ต้องการพยากรณ์</label>
+            <div class="smart-stock-live__period-controls">
+                <input id="smartStockForecastDate" name="forecastDate" type="date" class="form-control"
+                       value="2026-11-26"
+                       min="2026-09-21"
+                       max="2026-11-29"
+                       aria-describedby="smartStockWeekRange" required />
+                <button type="submit" class="btn btn-primary">ดูผลพยากรณ์</button>
+            </div>
+            <p id="smartStockWeekRange" class="mb-0">สัปดาห์จันทร์–อาทิตย์ 23/11 &#x2013; 29/11/2026</p>
+        </form>
+    </header>
+
+    <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="stat-card stat-primary h-100">
+                    <div><div class="stat-label">&#xE2A;&#xE34;&#xE19;&#xE04;&#xE49;&#xE32;&#xE17;&#xE35;&#xE48;&#xE27;&#xE34;&#xE40;&#xE04;&#xE23;&#xE32;&#xE30;&#xE2B;&#xE4C;</div><div class="stat-value">10 / 10</div></div>
+                    <div class="stat-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="stat-card stat-danger h-100">
+                    <div><div class="stat-label">&#xE04;&#xE27;&#xE32;&#xE21;&#xE40;&#xE2A;&#xE35;&#xE48;&#xE22;&#xE07;&#xE2A;&#xE39;&#xE07;</div><div class="stat-value">4</div></div>
+                    <div class="stat-icon"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="stat-card stat-warning h-100">
+                    <div><div class="stat-label">&#xE04;&#xE27;&#xE32;&#xE21;&#xE40;&#xE2A;&#xE35;&#xE48;&#xE22;&#xE07;&#xE1B;&#xE32;&#xE19;&#xE01;&#xE25;&#xE32;&#xE07;</div><div class="stat-value">0</div></div>
+                    <div class="stat-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="stat-card stat-success h-100">
+                    <div><div class="stat-label">&#xE04;&#xE27;&#xE32;&#xE21;&#xE40;&#xE2A;&#xE35;&#xE48;&#xE22;&#xE07;&#xE15;&#xE48;&#xE33;</div><div class="stat-value">6</div></div>
+                    <div class="stat-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></div>
+                </div>
+            </div>
+    </div>
+
+    <section class="chart-card smart-stock-chart-card mb-4">
+        <div class="chart-card__header">
+            <div>
+                <h2>ยอดขายจริงและยอดขายคาดการณ์</h2>
+                <p>ยอดขายรายสัปดาห์ ไม่รวมรายการเกิน 100 หน่วย</p>
+            </div>
+            <div class="chart-legend">
+                <span><i class="legend-dot smart-stock-legend-actual"></i>ยอดขายจริง</span>
+                <span><i class="smart-stock-live__legend-dash" aria-hidden="true"></i>ยอดที่โมเดลคาดสำหรับ 1 สัปดาห์</span>
+            </div>
+        </div>
+        <dl class="smart-stock-live__totals" aria-live="polite">
+            <div><dt>ยอดขายจริง</dt><dd><span data-chart-actual>2,080</span> <small>21/09 &#x2013; 22/11/2026</small></dd></div>
+            <div><dt>จำนวนที่คาดว่าจะขายได้ 23/11 &#x2013; 29/11/2026</dt><dd data-chart-forecast>596</dd></div>
+        </dl>
+        <div class="smart-stock-filter" aria-label="กรองตามกลุ่มสินค้า">
+            <button type="button" class="btn btn-sm btn-primary" data-smart-stock-filter="all" aria-pressed="true">ทั้งหมด</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="bicycle_12" aria-pressed="false">&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12 &#xE19;&#xE34;&#xE49;&#xE27;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="bicycle_16" aria-pressed="false">&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 16 &#xE19;&#xE34;&#xE49;&#xE27;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="bicycle_18" aria-pressed="false">&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18 &#xE19;&#xE34;&#xE49;&#xE27;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="bicycle_20" aria-pressed="false">&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20 &#xE19;&#xE34;&#xE49;&#xE27;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="bicycle_24" aria-pressed="false">&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24 &#xE19;&#xE34;&#xE49;&#xE27;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="bicycle_other" aria-pressed="false">&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19;&#xE02;&#xE19;&#xE32;&#xE14;&#xE2D;&#xE37;&#xE48;&#xE19;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="ride_on" aria-pressed="false">&#xE23;&#xE16;&#xE40;&#xE14;&#xE47;&#xE01;&#xE19;&#xE31;&#xE48;&#xE07;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="pool" aria-pressed="false">&#xE2A;&#xE23;&#xE30;&#xE19;&#xE49;&#xE33;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-smart-stock-filter="tyre" aria-pressed="false">&#xE22;&#xE32;&#xE07;</button>
+        </div>
+        <div class="smart-stock-forecast-chart" data-smart-stock-chart>
+            <p class="smart-stock-live__notice" data-chart-empty hidden>ยังไม่มีข้อมูลรายสัปดาห์สำหรับกลุ่มนี้</p>
+            <svg viewBox="0 0 700 240" role="img" aria-label="กราฟยอดขายจริงและยอดพยากรณ์รายสัปดาห์"></svg>
+        </div>
+        <p class="smart-stock-live__chart-note" data-chart-forecast-note hidden>
+            เส้นประเชื่อมยอดขายจริงล่าสุดกับจำนวนที่โมเดลคาดว่าจะขายได้ในสัปดาห์ที่เลือก
+        </p>
+    </section>
+
+    <div class="row g-3 mb-4">
+            <div class="col-xl-6">
+                <section class="chart-card h-100">
+                    <div class="chart-card__header">
+                        <h2>AI &#xE27;&#xE34;&#xE40;&#xE04;&#xE23;&#xE32;&#xE30;&#xE2B;&#xE4C;&#xE04;&#xE27;&#xE32;&#xE21;&#xE40;&#xE2A;&#xE35;&#xE48;&#xE22;&#xE07;&#xE2A;&#xE34;&#xE19;&#xE04;&#xE49;&#xE32;&#xE02;&#xE32;&#xE14;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;</h2>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#smartStockriskList">
+                            <i class="bi bi-list-ul me-1" aria-hidden="true"></i>ดูรายการทั้งหมด (10)
+                        </button>
+                    </div>
+                    <div class="smart-stock-live__preview">
+                        
+    <ul class="smart-stock-live__list">
+            <li data-list-row data-risk="High" data-query="QA-05 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="5">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05</strong>
+                        <small>QA-05 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 139</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-07 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="7">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07</strong>
+                        <small>QA-07 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 112</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-03 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="3">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03</strong>
+                        <small>QA-03 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 36</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-01 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="1">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01</strong>
+                        <small>QA-01 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 35</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+    </ul>
+
+                    </div>
+                </section>
+            </div>
+            <div class="col-xl-6">
+                <section class="chart-card h-100">
+                    <div class="chart-card__header">
+                        <h2>AI &#xE41;&#xE19;&#xE30;&#xE19;&#xE33;&#xE01;&#xE32;&#xE23;&#xE2A;&#xE31;&#xE48;&#xE07;&#xE0B;&#xE37;&#xE49;&#xE2D;</h2>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#smartStockpurchaseList">
+                            <i class="bi bi-list-ul me-1" aria-hidden="true"></i>ดูรายการทั้งหมด (4)
+                        </button>
+                    </div>
+                    <div class="smart-stock-live__preview">
+                        
+    <ul class="smart-stock-live__list">
+            <li data-list-row data-risk="High" data-query="QA-05 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="5">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05</strong>
+                        <small>QA-05 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+142</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-07 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="7">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07</strong>
+                        <small>QA-07 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+115</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-03 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="3">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03</strong>
+                        <small>QA-03 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+39</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-01 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="1">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01</strong>
+                        <small>QA-01 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+38</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+    </ul>
+
+                    </div>
+                </section>
+            </div>
+    </div>
+
+    <section class="chart-card">
+        <div class="chart-card__header">
+            <div>
+                <h2>ยอดขายตามกลุ่มสินค้า</h2>
+                <p>&#xE22;&#xE2D;&#xE14;&#xE08;&#xE23;&#xE34;&#xE07;&#xE2A;&#xE31;&#xE1B;&#xE14;&#xE32;&#xE2B;&#xE4C; 16/11 &#x2013; 22/11/2026 · คาดการณ์สัปดาห์ 23/11 &#x2013; 29/11/2026</p>
+            </div>
+        </div>
+        <div class="row g-2 smart-stock-segments">
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12 &#xE19;&#xE34;&#xE49;&#xE27;</strong>
+                        <span>ยอดจริง 113</span>
+                        <span>ยอดคาดการณ์ 35</span>
+ <small>SARIMA_1step</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 16 &#xE19;&#xE34;&#xE49;&#xE27;</strong>
+                        <span>ยอดจริง 15</span>
+                        <span>ยอดคาดการณ์ 153</span>
+ <small>XGB</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18 &#xE19;&#xE34;&#xE49;&#xE27;</strong>
+                        <span>ยอดจริง 17</span>
+                        <span>ยอดคาดการณ์ 36</span>
+ <small>SARIMA_1step</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20 &#xE19;&#xE34;&#xE49;&#xE27;</strong>
+                        <span>ยอดจริง 44</span>
+                        <span>ยอดคาดการณ์ 197</span>
+ <small>HistGB</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24 &#xE19;&#xE34;&#xE49;&#xE27;</strong>
+                        <span>ยอดจริง 21</span>
+                        <span>ยอดคาดการณ์ 139</span>
+ <small>RF</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19;&#xE02;&#xE19;&#xE32;&#xE14;&#xE2D;&#xE37;&#xE48;&#xE19;</strong>
+                        <span>ยอดจริง 23</span>
+                        <span>ยอดคาดการณ์ 17</span>
+ <small>SARIMA_1step</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE23;&#xE16;&#xE40;&#xE14;&#xE47;&#xE01;&#xE19;&#xE31;&#xE48;&#xE07;</strong>
+                        <span>ยอดจริง 27</span>
+                        <span>ยอดคาดการณ์ 19</span>
+ <small>Croston</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE2A;&#xE23;&#xE30;&#xE19;&#xE49;&#xE33;</strong>
+                        <span>ยอดจริง 29</span>
+                        <span>ยอดคาดการณ์ 0</span>
+ <small>SARIMA_1step</small>                     </div>
+                </div>
+                <div class="col-sm-6 col-xl-4">
+                    <div class="smart-stock-segment-card">
+                        <strong>&#xE22;&#xE32;&#xE07;</strong>
+                        <span>ยอดจริง 31</span>
+                        <span>ยอดคาดการณ์ 0</span>
+ <small>SARIMA_1step</small>                     </div>
+                </div>
+        </div>
+    </section>
+
+        <div class="modal fade smart-stock-live__modal" id="smartStockriskList" tabindex="-1" aria-labelledby="smartStockriskListTitle" aria-hidden="true" data-smart-stock-list>
+            <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+                <div class="modal-content">
+                    <div class="modal-header smart-stock-live__modal-header">
+                        <div><h2 class="modal-title fs-5" id="smartStockriskListTitle">AI &#xE27;&#xE34;&#xE40;&#xE04;&#xE23;&#xE32;&#xE30;&#xE2B;&#xE4C;&#xE04;&#xE27;&#xE32;&#xE21;&#xE40;&#xE2A;&#xE35;&#xE48;&#xE22;&#xE07;&#xE2A;&#xE34;&#xE19;&#xE04;&#xE49;&#xE32;&#xE02;&#xE32;&#xE14;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;</h2><p class="mb-0">สัปดาห์ 23/11 &#x2013; 29/11/2026</p></div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+                    </div>
+                    <div class="modal-body">
+                            <div class="smart-stock-live__filters">
+                                <input type="search" class="form-control" placeholder="ค้นหาชื่อสินค้า หรือ SKU"
+                                       aria-label="ค้นหาชื่อสินค้า หรือ SKU" data-list-search />
+                                <select class="form-select" data-list-risk aria-label="ระดับความเสี่ยง">
+                                    <option value="">ทุกระดับความเสี่ยง</option>
+                                    <option value="High">สูง</option>
+                                    <option value="Medium">ปานกลาง</option>
+                                    <option value="Low">ต่ำ</option>
+                                </select>
+                            </div>
+                            <p class="smart-stock-live__count" data-list-count aria-live="polite">10 รายการ</p>
+                        
+    <ul class="smart-stock-live__list">
+            <li data-list-row data-risk="High" data-query="QA-05 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="5">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05</strong>
+                        <small>QA-05 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 139</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-07 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="7">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07</strong>
+                        <small>QA-07 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 112</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-03 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="3">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03</strong>
+                        <small>QA-03 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 36</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-01 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="1">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01</strong>
+                        <small>QA-01 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-high">&#xE2A;&#xE39;&#xE07;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 35</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="Low" data-query="QA-02 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 16&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-02">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="2">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 16&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-02</strong>
+                        <small>QA-02 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 16 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-low">&#xE15;&#xE48;&#xE33;</span>
+                            <small>สต็อก 300 / คาดว่าจะขาย 153</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="Low" data-query="QA-04 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-04">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="4">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-04</strong>
+                        <small>QA-04 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-low">&#xE15;&#xE48;&#xE33;</span>
+                            <small>สต็อก 300 / คาดว่าจะขาย 85</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="Low" data-query="QA-06 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 26&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-06">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="6">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 26&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-06</strong>
+                        <small>QA-06 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19;&#xE02;&#xE19;&#xE32;&#xE14;&#xE2D;&#xE37;&#xE48;&#xE19;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-low">&#xE15;&#xE48;&#xE33;</span>
+                            <small>สต็อก 300 / คาดว่าจะขาย 17</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="Low" data-query="QA-08 &#xE01;&#xE25;&#xE38;&#xE48;&#xE21;&#xE23;&#xE16;&#xE2B;&#xE31;&#xE14;&#xE40;&#xE14;&#xE34;&#xE19; &#xE23;&#xE38;&#xE48;&#xE19; QA-08">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="8">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE01;&#xE25;&#xE38;&#xE48;&#xE21;&#xE23;&#xE16;&#xE2B;&#xE31;&#xE14;&#xE40;&#xE14;&#xE34;&#xE19; &#xE23;&#xE38;&#xE48;&#xE19; QA-08</strong>
+                        <small>QA-08 · &#xE23;&#xE16;&#xE40;&#xE14;&#xE47;&#xE01;&#xE19;&#xE31;&#xE48;&#xE07;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-low">&#xE15;&#xE48;&#xE33;</span>
+                            <small>สต็อก 300 / คาดว่าจะขาย 19</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="Low" data-query="QA-09 &#xE2A;&#xE23;&#xE30;&#xE19;&#xE49;&#xE33; &#xE23;&#xE38;&#xE48;&#xE19; QA-09">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="9">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE2A;&#xE23;&#xE30;&#xE19;&#xE49;&#xE33; &#xE23;&#xE38;&#xE48;&#xE19; QA-09</strong>
+                        <small>QA-09 · &#xE2A;&#xE23;&#xE30;&#xE19;&#xE49;&#xE33;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-low">&#xE15;&#xE48;&#xE33;</span>
+                            <small>สต็อก 2 / คาดว่าจะขาย 0</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="Low" data-query="QA-10 &#xE22;&#xE32;&#xE07;&#xE19;&#xE2D;&#xE01; &#xE23;&#xE38;&#xE48;&#xE19; QA-10">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="10">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE22;&#xE32;&#xE07;&#xE19;&#xE2D;&#xE01; &#xE23;&#xE38;&#xE48;&#xE19; QA-10</strong>
+                        <small>QA-10 · &#xE22;&#xE32;&#xE07;</small>
+                    </span>
+                    <span class="smart-stock-live__row-value">
+                            <span class="smart-stock-risk smart-stock-risk-low">&#xE15;&#xE48;&#xE33;</span>
+                            <small>สต็อก 1 / คาดว่าจะขาย 0</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+    </ul>
+
+                        <p class="smart-stock-live__empty" data-list-no-matches hidden>ไม่พบสินค้าตามตัวกรอง</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade smart-stock-live__modal" id="smartStockpurchaseList" tabindex="-1" aria-labelledby="smartStockpurchaseListTitle" aria-hidden="true" data-smart-stock-list>
+            <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+                <div class="modal-content">
+                    <div class="modal-header smart-stock-live__modal-header">
+                        <div><h2 class="modal-title fs-5" id="smartStockpurchaseListTitle">AI &#xE41;&#xE19;&#xE30;&#xE19;&#xE33;&#xE01;&#xE32;&#xE23;&#xE2A;&#xE31;&#xE48;&#xE07;&#xE0B;&#xE37;&#xE49;&#xE2D;</h2><p class="mb-0">สัปดาห์ 23/11 &#x2013; 29/11/2026</p></div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+                    </div>
+                    <div class="modal-body">
+                            <div class="smart-stock-live__filters">
+                                <input type="search" class="form-control" placeholder="ค้นหาชื่อสินค้า หรือ SKU"
+                                       aria-label="ค้นหาชื่อสินค้า หรือ SKU" data-list-search />
+                                <select class="form-select" data-list-risk aria-label="ระดับความเสี่ยง">
+                                    <option value="">ทุกระดับความเสี่ยง</option>
+                                    <option value="High">สูง</option>
+                                    <option value="Medium">ปานกลาง</option>
+                                    <option value="Low">ต่ำ</option>
+                                </select>
+                            </div>
+                            <p class="smart-stock-live__count" data-list-count aria-live="polite">4 รายการ</p>
+                        
+    <ul class="smart-stock-live__list">
+            <li data-list-row data-risk="High" data-query="QA-05 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="5">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-05</strong>
+                        <small>QA-05 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 24 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+142</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-07 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="7">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-07</strong>
+                        <small>QA-07 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 20 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+115</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-03 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="3">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-03</strong>
+                        <small>QA-03 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 18 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+39</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+            <li data-list-row data-risk="High" data-query="QA-01 &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01">
+                <button type="button" class="smart-stock-live__row" data-smart-stock-detail="1">
+                    <span class="smart-stock-live__row-title">
+                        <strong>&#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12&quot; &#xE23;&#xE38;&#xE48;&#xE19; QA-01</strong>
+                        <small>QA-01 · &#xE08;&#xE31;&#xE01;&#xE23;&#xE22;&#xE32;&#xE19; 12 &#xE19;&#xE34;&#xE49;&#xE27;</small>
+ <span class="smart-stock-live__row-reason">&#xE40;&#xE15;&#xE34;&#xE21;&#xE43;&#xE2B;&#xE49;&#xE1E;&#xE2D;&#xE01;&#xE31;&#xE1A;&#xE22;&#xE2D;&#xE14;&#xE02;&#xE32;&#xE22;&#xE17;&#xE35;&#xE48;&#xE04;&#xE32;&#xE14;&#xE41;&#xE25;&#xE30;&#xE40;&#xE2B;&#xE25;&#xE37;&#xE2D;&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE2A;&#xE33;&#xE23;&#xE2D;&#xE07;&#xE15;&#xE32;&#xE21;&#xE40;&#xE1B;&#xE49;&#xE32;</span>                     </span>
+                    <span class="smart-stock-live__row-value">
+                            <strong>+38</strong>
+                            <small>&#xE0A;&#xE34;&#xE49;&#xE19; · &#xE40;&#xE23;&#xE48;&#xE07;&#xE14;&#xE48;&#xE27;&#xE19;</small>
+                    </span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </li>
+    </ul>
+
+                        <p class="smart-stock-live__empty" data-list-no-matches hidden>ไม่พบสินค้าตามตัวกรอง</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <div class="modal fade smart-stock-live__modal" id="smartStockAnalysisDetail" tabindex="-1"
+         aria-labelledby="smartStockAnalysisName" aria-hidden="true" data-smart-stock-detail-modal>
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <div class="modal-header smart-stock-live__modal-header">
+                    <div>
+                        <div class="smart-stock-live__identity" data-detail="identity"></div>
+                        <h2 class="modal-title fs-5" id="smartStockAnalysisName" data-detail="name"></h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="smart-stock-live__decision">
+                        <div>
+                            <span class="smart-stock-risk" data-detail="risk"></span>
+                            <h3 data-detail="action"></h3>
+                            <p data-detail="reason"></p>
+                        </div>
+                        <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
+                    </div>
+                    <dl class="smart-stock-live__facts">
+                        <div><dt>&#xE2A;&#xE15;&#xE47;&#xE2D;&#xE01;&#xE1B;&#xE31;&#xE08;&#xE08;&#xE38;&#xE1A;&#xE31;&#xE19;</dt><dd data-detail="stock"></dd></div>
+                        <div>
+                            <dt>จำนวนที่คาดว่าจะขายได้</dt><dd data-detail="demand"></dd>
+                            <small>คำนวณจากยอดคาดการณ์ของกลุ่มตามสัดส่วนยอดขายของสินค้านี้</small>
+                        </div>
+                        <div>
+                            <dt>เป้าสต็อกสำรอง</dt><dd data-detail="safety"></dd>
+                            <small>จำนวนที่ต้องการให้เหลือเผื่อยอดขายสูงกว่าคาด</small>
+                        </div>
+                        <div>
+                            <dt>คาดว่าจะเหลือหากไม่สั่งเพิ่ม</dt><dd data-detail="remaining"></dd>
+                            <small>สต็อกหักยอดขายที่คาด ค่าติดลบคือจำนวนที่ขาด</small>
+                        </div>
+                    </dl>
+                    <section class="smart-stock-live__order-breakdown" data-order-breakdown hidden
+                             aria-labelledby="smartStockOrderBreakdownTitle">
+                        <h3 id="smartStockOrderBreakdownTitle">ที่มาของจำนวนแนะนำสั่งเพิ่ม</h3>
+                        <dl class="mb-0">
+                            <div><dt>ชดเชยยอดสต็อกติดลบ</dt><dd data-detail="stockShortfall"></dd></div>
+                            <div><dt>รองรับยอดขายส่วนที่สต็อกยังไม่พอ</dt><dd data-detail="uncoveredDemand"></dd></div>
+                            <div><dt>เติมให้ถึงเป้าสต็อกสำรอง</dt><dd data-detail="safetyTopUp"></dd></div>
+                            <div class="smart-stock-live__order-total"><dt>รวมแนะนำสั่งเพิ่ม</dt><dd data-detail="orderTotal"></dd></div>
+                        </dl>
+                        <p class="smart-stock-live__stock-check mb-0" data-stock-check hidden>
+                            ยอดสต็อกในระบบติดลบ ควรตรวจนับและกระทบยอดก่อนสั่งซื้อ
+                        </p>
+                    </section>
+                    <p class="smart-stock-live__method mb-0">
+                        สัปดาห์ 23/11 &#x2013; 29/11/2026 · โมเดล <strong data-detail="model"></strong> ·
+                        SKU นี้คิดเป็น <strong data-detail="share"></strong> ของยอดขายกลุ่มในช่วง 12 สัปดาห์
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary me-auto" data-smart-stock-back hidden>
+                        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>กลับรายการ
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="application/json" data-smart-stock-series>[{"weekStart":"2026-09-21","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-09-28","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-10-05","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-10-12","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-10-19","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-10-26","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-11-02","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-11-09","segment":"bicycle_12","actual":13,"forecast":null},{"weekStart":"2026-11-16","segment":"bicycle_12","actual":113,"forecast":null},{"weekStart":"2026-11-23","segment":"bicycle_12","actual":null,"forecast":35.41235933819337},{"weekStart":"2026-09-21","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-09-28","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-10-05","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-10-12","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-10-19","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-10-26","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-11-02","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-11-09","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-11-16","segment":"bicycle_16","actual":15,"forecast":null},{"weekStart":"2026-11-23","segment":"bicycle_16","actual":null,"forecast":153.03836059570312},{"weekStart":"2026-09-21","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-09-28","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-10-05","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-10-12","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-10-19","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-10-26","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-11-02","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-11-09","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-11-16","segment":"bicycle_18","actual":17,"forecast":null},{"weekStart":"2026-11-23","segment":"bicycle_18","actual":null,"forecast":35.55767032218594},{"weekStart":"2026-09-21","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-09-28","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-10-05","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-10-12","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-10-19","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-10-26","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-11-02","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-11-09","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-11-16","segment":"bicycle_20","actual":44,"forecast":null},{"weekStart":"2026-11-23","segment":"bicycle_20","actual":null,"forecast":196.59735045801241},{"weekStart":"2026-09-21","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-09-28","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-10-05","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-10-12","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-10-19","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-10-26","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-11-02","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-11-09","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-11-16","segment":"bicycle_24","actual":21,"forecast":null},{"weekStart":"2026-11-23","segment":"bicycle_24","actual":null,"forecast":139.44745603640985},{"weekStart":"2026-09-21","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-09-28","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-10-05","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-10-12","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-10-19","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-10-26","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-11-02","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-11-09","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-11-16","segment":"bicycle_other","actual":23,"forecast":null},{"weekStart":"2026-11-23","segment":"bicycle_other","actual":null,"forecast":16.849439273202034},{"weekStart":"2026-09-21","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-09-28","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-10-05","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-10-12","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-10-19","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-10-26","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-11-02","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-11-09","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-11-16","segment":"ride_on","actual":27,"forecast":null},{"weekStart":"2026-11-23","segment":"ride_on","actual":null,"forecast":19.169016632986953},{"weekStart":"2026-09-21","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-09-28","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-10-05","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-10-12","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-10-19","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-10-26","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-11-02","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-11-09","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-11-16","segment":"pool","actual":29,"forecast":null},{"weekStart":"2026-11-23","segment":"pool","actual":null,"forecast":0},{"weekStart":"2026-09-21","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-09-28","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-10-05","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-10-12","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-10-19","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-10-26","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-11-02","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-11-09","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-11-16","segment":"tyre","actual":31,"forecast":null},{"weekStart":"2026-11-23","segment":"tyre","actual":null,"forecast":0}]</script>
+    <script type="application/json" data-smart-stock-analyses>[{"sku":"QA-05","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 24 \u0E19\u0E34\u0E49\u0E27","model":"RF","salesShare":1,"risk":{"productId":5,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 24\u0022 \u0E23\u0E38\u0E48\u0E19 QA-05","segment":"bicycle_24","currentStock":2,"forecastDemand":139,"safetyStock":5,"estimatedRemainingStock":-137,"riskScore":99,"riskLevel":"High","riskReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21 142 \u0E2B\u0E19\u0E48\u0E27\u0E22"},"purchase":{"productId":5,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 24\u0022 \u0E23\u0E38\u0E48\u0E19 QA-05","currentStock":2,"forecastDemand":139,"safetyStock":5,"estimatedRemainingStock":-137,"suggestedQuantity":142,"openingStockShortfall":0,"uncoveredForecastDemand":137,"safetyStockTopUp":5,"priority":"Urgent","recommendationReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-07","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 20 \u0E19\u0E34\u0E49\u0E27","model":"HistGB","salesShare":0.5681818181818181818181818182,"risk":{"productId":7,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 20\u0022 \u0E23\u0E38\u0E48\u0E19 QA-07","segment":"bicycle_20","currentStock":2,"forecastDemand":112,"safetyStock":5,"estimatedRemainingStock":-110,"riskScore":98,"riskLevel":"High","riskReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21 115 \u0E2B\u0E19\u0E48\u0E27\u0E22"},"purchase":{"productId":7,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 20\u0022 \u0E23\u0E38\u0E48\u0E19 QA-07","currentStock":2,"forecastDemand":112,"safetyStock":5,"estimatedRemainingStock":-110,"suggestedQuantity":115,"openingStockShortfall":0,"uncoveredForecastDemand":110,"safetyStockTopUp":5,"priority":"Urgent","recommendationReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-03","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 18 \u0E19\u0E34\u0E49\u0E27","model":"SARIMA_1step","salesShare":1,"risk":{"productId":3,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 18\u0022 \u0E23\u0E38\u0E48\u0E19 QA-03","segment":"bicycle_18","currentStock":2,"forecastDemand":36,"safetyStock":5,"estimatedRemainingStock":-34,"riskScore":95,"riskLevel":"High","riskReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21 39 \u0E2B\u0E19\u0E48\u0E27\u0E22"},"purchase":{"productId":3,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 18\u0022 \u0E23\u0E38\u0E48\u0E19 QA-03","currentStock":2,"forecastDemand":36,"safetyStock":5,"estimatedRemainingStock":-34,"suggestedQuantity":39,"openingStockShortfall":0,"uncoveredForecastDemand":34,"safetyStockTopUp":5,"priority":"Urgent","recommendationReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-01","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 12 \u0E19\u0E34\u0E49\u0E27","model":"SARIMA_1step","salesShare":1,"risk":{"productId":1,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 12\u0022 \u0E23\u0E38\u0E48\u0E19 QA-01","segment":"bicycle_12","currentStock":2,"forecastDemand":35,"safetyStock":5,"estimatedRemainingStock":-33,"riskScore":95,"riskLevel":"High","riskReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21 38 \u0E2B\u0E19\u0E48\u0E27\u0E22"},"purchase":{"productId":1,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 12\u0022 \u0E23\u0E38\u0E48\u0E19 QA-01","currentStock":2,"forecastDemand":35,"safetyStock":5,"estimatedRemainingStock":-33,"suggestedQuantity":38,"openingStockShortfall":0,"uncoveredForecastDemand":33,"safetyStockTopUp":5,"priority":"Urgent","recommendationReason":"\u0E40\u0E15\u0E34\u0E21\u0E43\u0E2B\u0E49\u0E1E\u0E2D\u0E01\u0E31\u0E1A\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14\u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-02","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 16 \u0E19\u0E34\u0E49\u0E27","model":"XGB","salesShare":1,"risk":{"productId":2,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 16\u0022 \u0E23\u0E38\u0E48\u0E19 QA-02","segment":"bicycle_16","currentStock":300,"forecastDemand":153,"safetyStock":5,"estimatedRemainingStock":147,"riskScore":0,"riskLevel":"Low","riskReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21"},"purchase":{"productId":2,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 16\u0022 \u0E23\u0E38\u0E48\u0E19 QA-02","currentStock":300,"forecastDemand":153,"safetyStock":5,"estimatedRemainingStock":147,"suggestedQuantity":0,"openingStockShortfall":0,"uncoveredForecastDemand":0,"safetyStockTopUp":0,"priority":"Low","recommendationReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-04","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 20 \u0E19\u0E34\u0E49\u0E27","model":"HistGB","salesShare":0.4318181818181818181818181818,"risk":{"productId":4,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 20\u0022 \u0E23\u0E38\u0E48\u0E19 QA-04","segment":"bicycle_20","currentStock":300,"forecastDemand":85,"safetyStock":5,"estimatedRemainingStock":215,"riskScore":0,"riskLevel":"Low","riskReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21"},"purchase":{"productId":4,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 20\u0022 \u0E23\u0E38\u0E48\u0E19 QA-04","currentStock":300,"forecastDemand":85,"safetyStock":5,"estimatedRemainingStock":215,"suggestedQuantity":0,"openingStockShortfall":0,"uncoveredForecastDemand":0,"safetyStockTopUp":0,"priority":"Low","recommendationReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-06","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19\u0E02\u0E19\u0E32\u0E14\u0E2D\u0E37\u0E48\u0E19","model":"SARIMA_1step","salesShare":1,"risk":{"productId":6,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 26\u0022 \u0E23\u0E38\u0E48\u0E19 QA-06","segment":"bicycle_other","currentStock":300,"forecastDemand":17,"safetyStock":5,"estimatedRemainingStock":283,"riskScore":0,"riskLevel":"Low","riskReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21"},"purchase":{"productId":6,"productName":"\u0E08\u0E31\u0E01\u0E23\u0E22\u0E32\u0E19 26\u0022 \u0E23\u0E38\u0E48\u0E19 QA-06","currentStock":300,"forecastDemand":17,"safetyStock":5,"estimatedRemainingStock":283,"suggestedQuantity":0,"openingStockShortfall":0,"uncoveredForecastDemand":0,"safetyStockTopUp":0,"priority":"Low","recommendationReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-08","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E23\u0E16\u0E40\u0E14\u0E47\u0E01\u0E19\u0E31\u0E48\u0E07","model":"Croston","salesShare":1,"risk":{"productId":8,"productName":"\u0E01\u0E25\u0E38\u0E48\u0E21\u0E23\u0E16\u0E2B\u0E31\u0E14\u0E40\u0E14\u0E34\u0E19 \u0E23\u0E38\u0E48\u0E19 QA-08","segment":"ride_on","currentStock":300,"forecastDemand":19,"safetyStock":5,"estimatedRemainingStock":281,"riskScore":0,"riskLevel":"Low","riskReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21"},"purchase":{"productId":8,"productName":"\u0E01\u0E25\u0E38\u0E48\u0E21\u0E23\u0E16\u0E2B\u0E31\u0E14\u0E40\u0E14\u0E34\u0E19 \u0E23\u0E38\u0E48\u0E19 QA-08","currentStock":300,"forecastDemand":19,"safetyStock":5,"estimatedRemainingStock":281,"suggestedQuantity":0,"openingStockShortfall":0,"uncoveredForecastDemand":0,"safetyStockTopUp":0,"priority":"Low","recommendationReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-09","unit":"\u0E0A\u0E34\u0E49\u0E19","segmentLabel":"\u0E2A\u0E23\u0E30\u0E19\u0E49\u0E33","model":"SARIMA_1step","salesShare":1,"risk":{"productId":9,"productName":"\u0E2A\u0E23\u0E30\u0E19\u0E49\u0E33 \u0E23\u0E38\u0E48\u0E19 QA-09","segment":"pool","currentStock":2,"forecastDemand":0,"safetyStock":0,"estimatedRemainingStock":2,"riskScore":0,"riskLevel":"Low","riskReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21"},"purchase":{"productId":9,"productName":"\u0E2A\u0E23\u0E30\u0E19\u0E49\u0E33 \u0E23\u0E38\u0E48\u0E19 QA-09","currentStock":2,"forecastDemand":0,"safetyStock":0,"estimatedRemainingStock":2,"suggestedQuantity":0,"openingStockShortfall":0,"uncoveredForecastDemand":0,"safetyStockTopUp":0,"priority":"Low","recommendationReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}},{"sku":"QA-10","unit":"\u0E01\u0E23\u0E30\u0E2A\u0E2D\u0E1A/\u0E25\u0E31\u0E07/\u0E40\u0E2A\u0E49\u0E19","segmentLabel":"\u0E22\u0E32\u0E07","model":"SARIMA_1step","salesShare":1,"risk":{"productId":10,"productName":"\u0E22\u0E32\u0E07\u0E19\u0E2D\u0E01 \u0E23\u0E38\u0E48\u0E19 QA-10","segment":"tyre","currentStock":1,"forecastDemand":0,"safetyStock":0,"estimatedRemainingStock":1,"riskScore":0,"riskLevel":"Low","riskReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32","recommendedAction":"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E2A\u0E31\u0E48\u0E07\u0E40\u0E1E\u0E34\u0E48\u0E21"},"purchase":{"productId":10,"productName":"\u0E22\u0E32\u0E07\u0E19\u0E2D\u0E01 \u0E23\u0E38\u0E48\u0E19 QA-10","currentStock":1,"forecastDemand":0,"safetyStock":0,"estimatedRemainingStock":1,"suggestedQuantity":0,"openingStockShortfall":0,"uncoveredForecastDemand":0,"safetyStockTopUp":0,"priority":"Low","recommendationReason":"\u0E2A\u0E15\u0E47\u0E2D\u0E01\u0E04\u0E23\u0E2D\u0E1A\u0E04\u0E25\u0E38\u0E21\u0E22\u0E2D\u0E14\u0E02\u0E32\u0E22\u0E17\u0E35\u0E48\u0E04\u0E32\u0E14 \u0E41\u0E25\u0E30\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E40\u0E1B\u0E49\u0E32"}}]</script>
+</section>
