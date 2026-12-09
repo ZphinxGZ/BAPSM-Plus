@@ -40,12 +40,11 @@ public sealed partial class SmartStockDashboardService(
         DateOnly? selectedDate = null)
     {
         var currentWeek = StartOfWeek(today);
-        var targetDate = selectedDate ?? today;
-        var forecastWeek = StartOfWeek(targetDate);
-        var archive = ReadAsset<ForecastArchive>("verified_history.json");
-        var dataThrough = ReadAsset<ForecastRegistry>("model_registry.json")?.DataThrough ?? archive?.DataThrough;
-        var earliestWeek = dataThrough?.AddDays(7);
-        var period = new SmartStockForecastPeriod(targetDate, forecastWeek, currentWeek.AddDays(6), earliestWeek);
+        var forecastWeek = StartOfWeek(selectedDate ?? today);
+        var registry = ReadAsset<ForecastRegistry>("model_registry.json");
+        DateOnly? earliestWeek = registry?.HorizonWeeks == 1 && registry.DataThrough is DateOnly trainedThrough
+            ? StartOfWeek(trainedThrough).AddDays(7) : null;
+        var period = new SmartStockForecastPeriod(forecastWeek, currentWeek, earliestWeek);
         if (forecastWeek > currentWeek)
         {
             return Empty(activeProducts.Count, period, "เลือกได้ถึงสัปดาห์ปัจจุบัน เมื่อสัปดาห์ก่อนหน้าปิดแล้วจึงจะพยากรณ์สัปดาห์ถัดไปได้");
@@ -53,11 +52,11 @@ public sealed partial class SmartStockDashboardService(
         if (earliestWeek is DateOnly firstForecast && forecastWeek < firstForecast)
         {
             return Empty(activeProducts.Count, period,
-                $"เริ่มพยากรณ์ได้ตั้งแต่สัปดาห์ {firstForecast:dd/MM/yyyy} หลังช่วงข้อมูลที่ใช้เตรียมโมเดล");
+                $"เริ่มพยากรณ์ได้ตั้งแต่สัปดาห์ {SmartStockForecastPeriod.FormatWeek(firstForecast)} หลังช่วงข้อมูลที่ใช้เตรียมโมเดล");
         }
-        if (earliestWeek == null && forecastWeek < currentWeek)
+        if (earliestWeek == null)
         {
-            return Empty(activeProducts.Count, period, "ยังไม่พบวันสิ้นสุดข้อมูลของโมเดลสำหรับตรวจสอบสัปดาห์ย้อนหลัง");
+            return Empty(activeProducts.Count, period, "ยังยืนยันวันสิ้นสุดข้อมูลหรือระยะพยากรณ์หนึ่งสัปดาห์ของโมเดลไม่ได้");
         }
         var salesQueryTime = Stopwatch.StartNew();
         var saleType = await saleBillService.GetPrimarySaleOutTypeIdAsync();
@@ -67,11 +66,7 @@ public sealed partial class SmartStockDashboardService(
         }
 
         var historyLimit = DateOnly.FromDayNumber(Math.Max(0, forecastWeek.DayNumber - 7 * HistoryWeeks));
-        var rows = await context.StockTransactions.AsNoTracking()
-            .Where(row => row.TransactionTypeId == saleType && row.TxnDate >= historyLimit &&
-                          row.TxnDate < forecastWeek && (row.QtyPieces > 0 || row.QtyCases > 0))
-            .Select(row => new SaleLine(row.Variant.ProductId, row.TxnDate, row.QtyPieces, row.QtyCases))
-            .ToListAsync(cancellationToken);
+        var rows = await LoadSalesAsync(saleType.Value, historyLimit, forecastWeek, cancellationToken);
         salesQueryTime.Stop();
         if (rows.Count == 0)
         {
@@ -134,11 +129,12 @@ public sealed partial class SmartStockDashboardService(
             : StartOfWeek(lastSale);
         var actualFrom = allocationStart > firstCompleteWeek ? allocationStart : firstCompleteWeek;
         IReadOnlyDictionary<string, SmartStockForecast> predictions = new Dictionary<string, SmartStockForecast>();
+        SmartStockForecastInput? modelInput = null;
         DateOnly? suggestedForecastDate = null;
         string? status = null;
         if (actualThrough < lastCompleteWeek)
         {
-            status = $"ไม่พบรายการขายในสัปดาห์ {lastCompleteWeek:dd/MM} – {lastCompleteWeek.AddDays(6):dd/MM/yyyy} ก่อนสัปดาห์ที่เลือก";
+            status = $"ไม่พบรายการขายในสัปดาห์ {SmartStockForecastPeriod.FormatWeek(lastCompleteWeek)} ก่อนสัปดาห์ที่เลือก";
             var latestForecast = actualThrough.AddDays(7);
             if (actualThrough >= firstCompleteWeek && earliestWeek is DateOnly firstSupported && latestForecast >= firstSupported)
             {
@@ -147,6 +143,7 @@ public sealed partial class SmartStockDashboardService(
         }
         else
         {
+            var archive = ReadAsset<ForecastArchive>("verified_history.json");
             var history = BuildForecastInput(archive, firstCompleteWeek, lastCompleteWeek,
                 forecastWeek, historyLimit, weekly);
             var observedWeeks = history.History.ToDictionary(pair => pair.Key,
@@ -158,11 +155,12 @@ public sealed partial class SmartStockDashboardService(
                 activeProducts.Count(product => recentByProduct.ContainsKey(product.ProductId)), activeProducts.Count);
             if (observedWeeks.Values.All(count => count < 52))
             {
-                status = "ยังมีประวัติยอดขายไม่พอสำหรับพยากรณ์";
+                status = "ยังมีประวัติยอดขายไม่พอสำหรับพยากรณ์ โมเดลต้องใช้ข้อมูลอย่างน้อย 52 สัปดาห์ต่อกลุ่ม";
             }
             else
             {
-                var result = await runner.PredictAsync(history, cancellationToken);
+                modelInput = history;
+                var result = await runner.PredictAsync(modelInput, cancellationToken);
                 predictions = result.Predictions;
                 if (predictions.Count == 0)
                 {
@@ -192,6 +190,27 @@ public sealed partial class SmartStockDashboardService(
         var activeById = activeProducts.ToDictionary(product => product.ProductId);
         var analyses = new List<SmartStockAnalysis>();
         var historical = forecastWeek < currentWeek;
+        var targetActuals = new Dictionary<string, long>();
+        if (historical && predictions.Count > 0)
+        {
+            // Comparison only. These rows are read after inference and never enter the model input.
+            var targetRows = await LoadSalesAsync(saleType.Value, forecastWeek, forecastWeek.AddDays(7), cancellationToken);
+            foreach (var row in targetRows)
+            {
+                if (!products.TryGetValue(row.ProductId, out var product) ||
+                    product.Segment is not string segment || !predictions.ContainsKey(segment))
+                {
+                    continue;
+                }
+
+                var quantity = product.UsesCases ? row.Cases : row.Pieces;
+                if (quantity is > 0 and <= BulkThreshold)
+                {
+                    targetActuals[segment] = targetActuals.GetValueOrDefault(segment) + quantity;
+                }
+            }
+        }
+
         var historicalStock = historical && predictions.Count > 0 && recentByProduct.Count > 0
             ? await GetHistoricalStockAsync(forecastWeek, cancellationToken)
             : null;
@@ -239,9 +258,20 @@ public sealed partial class SmartStockDashboardService(
         var segments = SegmentLabels.Select(pair =>
         {
             predictions.TryGetValue(pair.Key, out var prediction);
+            DateOnly? inputThrough = null;
+            if (prediction != null && modelInput != null)
+            {
+                var latestIndex = Array.FindLastIndex(modelInput.History[pair.Key], value => value.HasValue);
+                if (latestIndex >= 0)
+                {
+                    inputThrough = SmartStockForecastPeriod.EndOfWeek(modelInput.StartWeek.AddDays(latestIndex * 7));
+                }
+            }
+
             return new SmartStockSegmentSummary(pair.Key, pair.Value,
                 actualThrough >= firstCompleteWeek ? weekly.GetValueOrDefault((actualThrough, pair.Key)) : null,
-                prediction?.Quantity, prediction?.Model);
+                prediction?.Quantity, prediction?.Model, inputThrough,
+                targetActuals.TryGetValue(pair.Key, out var actual) ? actual : null);
         }).ToArray();
 
         return new SmartStockDashboardViewModel
@@ -262,6 +292,13 @@ public sealed partial class SmartStockDashboardService(
                 .ThenBy(item => item.Sku, StringComparer.OrdinalIgnoreCase).ToArray()
         };
     }
+
+    private Task<List<SaleLine>> LoadSalesAsync(int saleType, DateOnly from, DateOnly before, CancellationToken cancellationToken) =>
+        context.StockTransactions.AsNoTracking()
+            .Where(row => row.TransactionTypeId == saleType && row.TxnDate >= from &&
+                          row.TxnDate < before && (row.QtyPieces > 0 || row.QtyCases > 0))
+            .Select(row => new SaleLine(row.Variant.ProductId, row.TxnDate, row.QtyPieces, row.QtyCases))
+            .ToListAsync(cancellationToken);
 
     private Task<Dictionary<int, StockSnapshot>> GetHistoricalStockAsync(DateOnly forecastWeek, CancellationToken cancellationToken)
     {
@@ -394,6 +431,8 @@ public sealed partial class SmartStockDashboardService(
     private sealed record StockSnapshot(int ProductId, int Pieces, int Cases);
     private sealed record CatalogItem(int Id, string Sku, string Name, string Category, string Unit);
     private sealed record ForecastArchive(DateOnly StartWeek, DateOnly DataThrough, Dictionary<string, double?[]> History);
-    private sealed record ForecastRegistry([property: JsonPropertyName("data_through")] DateOnly? DataThrough);
+    private sealed record ForecastRegistry(
+        [property: JsonPropertyName("data_through")] DateOnly? DataThrough,
+        [property: JsonPropertyName("horizon_weeks")] int HorizonWeeks);
     private sealed record SkuMap(Dictionary<string, string> Segments);
 }

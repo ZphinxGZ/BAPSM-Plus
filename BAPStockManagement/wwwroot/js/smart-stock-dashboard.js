@@ -1,27 +1,21 @@
 function initializeSmartStockDashboard(dashboard) {
-    const period = dashboard.querySelector('[data-smart-stock-period]');
-    const forecastDate = period.querySelector('input[type="date"]');
-    forecastDate.addEventListener('change', () => {
-        if (forecastDate.value !== forecastDate.defaultValue && forecastDate.checkValidity()) {
-            period.requestSubmit();
-        }
-    });
-
     const number = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 });
-    const date = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const shortDate = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const fullDate = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const toDate = value => new Date(value + 'T00:00:00Z');
+    const addDays = (value, days) => new Date(value.getTime() + days * 86400000);
+    const weekRange = week => fullDate.format(week) + ' – ' + fullDate.format(addDays(week, 6));
+
+    const targetWeek = toDate(dashboard.dataset.forecastWeek);
     const series = JSON.parse(dashboard.querySelector('[data-smart-stock-series]').textContent);
+    const segments = JSON.parse(dashboard.querySelector('[data-smart-stock-segments]').textContent);
     const analyses = new Map(JSON.parse(dashboard.querySelector('[data-smart-stock-analyses]').textContent)
         .map(item => [String(item.risk.productId), item]));
     const chart = dashboard.querySelector('[data-smart-stock-chart]');
     const svg = chart.querySelector('svg');
-    const forecastNote = dashboard.querySelector('[data-chart-forecast-note]');
+    const pointDetail = dashboard.querySelector('[data-chart-point-detail]');
+    const comparison = dashboard.querySelector('[data-chart-comparison]');
     const filters = Array.from(dashboard.querySelectorAll('[data-smart-stock-filter]'));
-
-    function showLatestPoint() {
-        if (!forecastNote.hidden && chart.clientWidth < chart.scrollWidth) {
-            chart.scrollLeft = chart.scrollWidth;
-        }
-    }
 
     function svgElement(tag, attributes, value) {
         const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -30,92 +24,129 @@ function initializeSmartStockDashboard(dashboard) {
         return element;
     }
 
-    function chartPoints(segment) {
-        const weeks = new Map();
-        for (const row of series) {
-            if (segment !== 'all' && row.segment !== segment) continue;
-            const week = weeks.get(row.weekStart) || { actual: null, forecast: null };
-            if (row.actual != null) week.actual = (week.actual ?? 0) + row.actual;
-            if (row.forecast != null) week.forecast = (week.forecast ?? 0) + row.forecast;
-            weeks.set(row.weekStart, week);
-        }
-        return Array.from(weeks).sort(([first], [second]) => first.localeCompare(second));
+    function sumKnown(items, select) {
+        const values = items.map(select).filter(value => value != null);
+        return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
     }
 
-    function renderChart(segment) {
-        const points = chartPoints(segment);
-        const forecastIndex = points.findIndex(([, point]) => point.forecast != null);
-        const lastActualIndex = points.findLastIndex(([, point], index) => index < forecastIndex && point.actual != null);
-        for (const type of ['actual', 'forecast']) {
-            const values = points.map(([, point]) => point[type]).filter(value => value != null);
-            dashboard.querySelector('[data-chart-' + type + ']').textContent = values.length
-                ? number.format(values.reduce((sum, value) => sum + value, 0))
-                : '—';
+    function renderChart(selection) {
+        const selected = segments.find(segment => segment.segment === selection);
+        const activeSegments = selected ? [selected] : segments;
+        const forecast = sumKnown(activeSegments, segment => segment.forecast);
+        const actuals = new Map();
+        for (const row of series) {
+            if (row.actual == null || (selected && row.segment !== selection)) continue;
+            actuals.set(row.weekStart, (actuals.get(row.weekStart) ?? 0) + row.actual);
         }
+        const points = Array.from(actuals).sort(([a], [b]) => a.localeCompare(b));
+        const actualTotal = sumKnown(points, ([, quantity]) => quantity);
+        const inputDates = activeSegments.map(segment => segment.inputThrough).filter(Boolean).sort();
+        const scopedAnalyses = Array.from(analyses.values()).filter(item => !selected || item.segmentLabel === selected.label);
+        const riskCount = scopedAnalyses.filter(item => ['High', 'Medium'].includes(item.risk.riskLevel)).length;
+        dashboard.querySelector('[data-chart-actual]').textContent = actualTotal == null ? '—' : number.format(actualTotal) + ' หน่วย';
+        dashboard.querySelector('[data-chart-forecast]').textContent = forecast == null ? '—' : number.format(forecast) + ' หน่วย';
+        dashboard.querySelector('[data-forecast-risk]').textContent = scopedAnalyses.length ? number.format(riskCount) + ' รายการ' : '—';
+        dashboard.querySelector('[data-forecast-input-through]').textContent = inputDates.length
+            ? fullDate.format(toDate(inputDates.at(-1))) : '—';
+
+        const group = selected ? 'กลุ่ม' + selected.label : '';
+        dashboard.querySelector('[data-forecast-summary]').textContent = forecast == null
+            ? 'ยังไม่มีผลพยากรณ์' + group + 'สำหรับช่วง ' + weekRange(targetWeek)
+            : 'จากยอดขายก่อนวันที่ ' + fullDate.format(targetWeek) + ' โมเดลคาดว่า' + group + 'จะขายได้ ' +
+                number.format(forecast) + ' หน่วย ในช่วง ' + weekRange(targetWeek);
+
+        const matched = activeSegments.filter(segment => segment.targetWeekActual != null && segment.forecast != null);
+        const recordedActual = sumKnown(matched, segment => segment.targetWeekActual);
+        const matchedForecast = sumKnown(matched, segment => segment.forecast);
+        const fullComparison = matched.length > 0 && matched.length === activeSegments.filter(segment => segment.forecast != null).length;
+        comparison.hidden = recordedActual == null;
+        if (recordedActual != null) {
+            comparison.textContent = 'เปรียบเทียบสัปดาห์ที่พยากรณ์ (' + number.format(matched.length) +
+                ' กลุ่มที่มียอดจริงบันทึก) · ยอดขายจริง ' + number.format(recordedActual) +
+                ' หน่วย · ยอดขายพยากรณ์ ' + number.format(matchedForecast) + ' หน่วย';
+        }
+        const comparableActual = fullComparison ? recordedActual : null;
         svg.replaceChildren();
-        svg.toggleAttribute('hidden', points.length === 0);
-        chart.querySelector('[data-chart-empty]').hidden = points.length > 0;
-        forecastNote.hidden = forecastIndex < 0;
-        forecastNote.textContent = lastActualIndex >= 0
-            ? 'เส้นประเชื่อมยอดขายจริงล่าสุดกับจำนวนที่โมเดลคาดว่าจะขายได้ในสัปดาห์ที่เลือก'
-            : 'กรอบสีส้มแสดงจำนวนที่โมเดลคาดว่าจะขายได้ในสัปดาห์ที่เลือก';
-        if (!points.length) return;
+        pointDetail.hidden = true;
+        const empty = forecast == null && points.length === 0;
+        svg.toggleAttribute('hidden', empty);
+        chart.querySelector('[data-chart-empty]').hidden = !empty;
+        if (empty) return;
 
-        const step = Math.max(1, Math.ceil(Math.max(...points.flatMap(([, point]) =>
-            [point.actual ?? 0, point.forecast ?? 0])) / 5));
-        const ceiling = step * 5;
-        const x = index => points.length === 1 ? 365 : 54 + index * 600 / (points.length - 1);
-        const y = quantity => 203 - quantity * 164 / ceiling;
-        const actualLine = [];
-        const marks = [];
-        if (forecastIndex >= 0) {
-            const forecastX = x(forecastIndex);
-            const startX = lastActualIndex < 0 ? forecastX - 35 : (x(lastActualIndex) + forecastX) / 2;
-            svg.append(svgElement('rect', { x: startX, y: 8, width: forecastX + 35 - startX,
-                height: 223, rx: 6, class: 'smart-stock-live__forecast-week' }));
-        }
+        const left = 62;
+        const divider = 652;
+        const right = 891;
+        const plotTop = 50;
+        const plotBottom = 242;
+        const targetX = comparableActual == null ? 772 : 744;
+        const actualX = 812;
+        const ceiling = Math.max(1, Math.ceil(Math.max(forecast ?? 0, comparableActual ?? 0,
+            ...points.map(([, quantity]) => quantity)) / 5)) * 5;
+        const x = index => points.length <= 1 ? divider - 27 : left + index * (divider - left - 27) / (points.length - 1);
+        const y = quantity => plotBottom - quantity * (plotBottom - plotTop) / ceiling;
+        svg.append(
+            svgElement('rect', { x: divider, y: 8, width: right - divider, height: 292, rx: 8, class: 'smart-stock-live__forecast-week' }),
+            svgElement('text', { x: left, y: 30, class: 'smart-stock-live__chart-heading' }, 'ยอดขายจริงในอดีต'),
+            svgElement('text', { x: 772, y: 30, 'text-anchor': 'middle', class: 'smart-stock-live__chart-heading smart-stock-live__forecast-date' }, 'ช่วงเวลาพยากรณ์')
+        );
         for (let index = 0; index <= 5; index++) {
-            const tick = index * step;
-            svg.append(svgElement('line', { x1: 54, x2: 689, y1: y(tick), y2: y(tick), class: 'smart-stock-live__grid' }),
-                svgElement('text', { x: 46, y: y(tick) + 4, 'text-anchor': 'end' }, number.format(tick)));
+            const tick = index * ceiling / 5;
+            svg.append(svgElement('line', { x1: left, x2: right, y1: y(tick), y2: y(tick), class: 'smart-stock-live__grid' }),
+                svgElement('text', { x: left - 8, y: y(tick) + 4, 'text-anchor': 'end' }, number.format(tick)));
+        }
+        svg.append(svgElement('line', { x1: divider, x2: divider, y1: 45, y2: 253, class: 'smart-stock-live__divider' }));
+
+        const actualLine = points.map(([, quantity], index) => x(index) + ',' + y(quantity));
+        if (actualLine.length) {
+            svg.append(svgElement('polyline', { points: actualLine.join(' '), class: 'smart-stock-actual-line', fill: 'none' }));
+        }
+        if (forecast != null && points.length) {
+            const last = points.length - 1;
+            svg.append(svgElement('line', { x1: x(last), y1: y(points[last][1]), x2: targetX, y2: y(forecast),
+                class: 'smart-stock-live__forecast-bridge' }));
         }
 
-        points.forEach(([week, point], index) => {
-            const label = date.format(new Date(week + 'T00:00:00Z'));
-            svg.append(svgElement('text', { x: x(index), y: 223, 'text-anchor': 'middle',
-                class: index === forecastIndex ? 'smart-stock-live__forecast-date' : '' }, label));
-            if (point.actual != null) actualLine.push(x(index) + ',' + y(point.actual));
+        function addPoint(pointX, quantity, week, type, caption) {
+            const label = caption + ' · ' + weekRange(week) + ' · ' + number.format(quantity) + ' หน่วย';
+            const pointY = y(quantity);
+            const mark = svgElement('g', { tabindex: '0', role: 'img', 'aria-label': label, class: 'smart-stock-live__marker' });
+            mark.append(svgElement('title', {}, label),
+                type === 'comparison'
+                    ? svgElement('rect', { x: pointX - 5, y: pointY - 5, width: 10, height: 10, class: 'smart-stock-live__point--actual' })
+                    : svgElement('circle', { cx: pointX, cy: pointY, r: type === 'forecast' ? 6 : 4,
+                        class: 'smart-stock-live__point--' + type }));
+            const show = () => {
+                pointDetail.textContent = label;
+                pointDetail.hidden = false;
+            };
+            for (const event of ['focus', 'pointerenter', 'click']) mark.addEventListener(event, show);
+            svg.append(mark);
+        }
 
-            for (const [type, caption] of [['actual', 'ยอดจริง'], ['forecast', 'ยอดคาดการณ์']]) {
-                const value = point[type];
-                if (value == null) continue;
-                const circle = svgElement('circle', { cx: x(index), cy: y(value), r: type === 'forecast' ? 6 : 3.5,
-                    class: 'smart-stock-live__point--' + type });
-                circle.append(svgElement('title', {}, label + ' · ' + caption + ' ' + number.format(value)));
-                marks.push(circle);
+        const labelStep = Math.max(1, Math.ceil(points.length / 7));
+        points.forEach(([isoWeek, quantity], index) => {
+            const week = toDate(isoWeek);
+            if (index % labelStep === 0 || index === points.length - 1) {
+                svg.append(svgElement('text', { x: x(index), y: 266, 'text-anchor': 'middle' }, shortDate.format(week)));
             }
+            addPoint(x(index), quantity, week, 'actual', 'ยอดขายจริง');
         });
-        svg.append(svgElement('polyline', { points: actualLine.join(' '), class: 'smart-stock-actual-line', fill: 'none' }));
-        if (lastActualIndex >= 0) {
-            svg.append(svgElement('line', {
-                x1: x(lastActualIndex), y1: y(points[lastActualIndex][1].actual),
-                x2: x(forecastIndex), y2: y(points[forecastIndex][1].forecast),
-                class: 'smart-stock-live__forecast-bridge'
-            }));
+        if (forecast != null) {
+            addPoint(targetX, forecast, targetWeek, 'forecast', 'ยอดขายพยากรณ์');
+            svg.append(svgElement('text', { x: targetX, y: y(forecast) - 12, 'text-anchor': 'middle',
+                class: 'smart-stock-live__forecast-date' }, 'คาด ' + number.format(forecast)));
+        } else {
+            svg.append(svgElement('text', { x: 772, y: 140, 'text-anchor': 'middle' }, 'ยังไม่มีผลพยากรณ์'));
         }
-        svg.append(...marks);
-        if (forecastIndex >= 0) {
-            const forecast = points[forecastIndex][1].forecast;
-            const text = 'คาด ' + number.format(forecast);
-            const width = Math.max(56, text.length * 7 + 14);
-            const labelX = Math.min(x(forecastIndex) - width / 2, 697 - width);
-            const labelY = y(forecast) - 30;
-            svg.append(svgElement('rect', { x: labelX, y: labelY, width, height: 21, rx: 5,
-                class: 'smart-stock-live__forecast-label-bg' }),
-                svgElement('text', { x: labelX + width / 2, y: labelY + 14, 'text-anchor': 'middle',
-                    class: 'smart-stock-live__forecast-label' }, text));
+        if (comparableActual != null) {
+            addPoint(actualX, comparableActual, targetWeek, 'comparison', 'ยอดขายจริงของสัปดาห์ที่พยากรณ์');
+            svg.append(svgElement('text', { x: actualX, y: y(comparableActual) - 12, 'text-anchor': 'middle',
+                class: 'smart-stock-live__chart-heading' }, 'จริง ' + number.format(comparableActual)));
         }
-        showLatestPoint();
+        svg.append(svgElement('text', { x: 772, y: 270, 'text-anchor': 'middle', class: 'smart-stock-live__forecast-date' },
+            fullDate.format(targetWeek) + ' –'),
+            svgElement('text', { x: 772, y: 288, 'text-anchor': 'middle', class: 'smart-stock-live__forecast-date' },
+                fullDate.format(addDays(targetWeek, 6))));
     }
 
     for (const filter of filters) {
@@ -130,9 +161,6 @@ function initializeSmartStockDashboard(dashboard) {
         });
     }
     renderChart('all');
-    if ('ResizeObserver' in window) {
-        new ResizeObserver(showLatestPoint).observe(chart);
-    }
 
     const listOpeners = new WeakMap();
     for (const list of dashboard.querySelectorAll('[data-smart-stock-list]')) {

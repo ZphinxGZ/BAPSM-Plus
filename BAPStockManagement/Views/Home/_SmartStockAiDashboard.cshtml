@@ -13,13 +13,20 @@
             Empty: "ยังไม่มีคำแนะนำให้สั่งเพิ่ม")
     };
     var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-    var weekText = $"{Model.ForecastWeek:dd/MM} – {Model.Period.WeekEnd:dd/MM/yyyy}";
+    var weekText = SmartStockForecastPeriod.FormatWeek(Model.ForecastWeek);
+    var timing = Model.ForecastWeek < Model.Period.CurrentWeek ? "พยากรณ์ย้อนหลัง"
+        : Model.ForecastWeek > Model.Period.CurrentWeek ? "พยากรณ์ล่วงหน้า" : "พยากรณ์สัปดาห์ปัจจุบัน";
+    var inputThrough = Model.Segments.Max(segment => segment.InputThrough);
+    var atRisk = Model.Analyses.Count(item => item.Risk.RiskLevel is "High" or "Medium");
+    var cutoffText = SmartStockForecastPeriod.FormatDate(Model.ForecastWeek);
     var forecastAction = $"{Url.Action("Index", "Home")}#smartStockHeading";
+    var weekCount = Model.Period.EarliestWeek is DateOnly firstWeek && firstWeek <= Model.Period.CurrentWeek
+        ? (Model.Period.CurrentWeek.DayNumber - firstWeek.DayNumber) / 7 + 1 : 0;
     var actualText = Model.ActualsFrom is DateOnly from && Model.ActualsThrough is DateOnly through
-        ? $"{from:dd/MM} – {through.AddDays(6):dd/MM/yyyy}"
+        ? $"{SmartStockForecastPeriod.FormatDate(from)} – {SmartStockForecastPeriod.FormatDate(SmartStockForecastPeriod.EndOfWeek(through))}"
         : "ยังไม่มีข้อมูล";
     var lastActualText = Model.ActualsThrough is DateOnly lastWeek
-        ? $"ยอดจริงสัปดาห์ {lastWeek:dd/MM} – {lastWeek.AddDays(6):dd/MM/yyyy}"
+        ? $"ยอดจริงสัปดาห์ {SmartStockForecastPeriod.FormatWeek(lastWeek)}"
         : "ยังไม่มียอดจริง";
     var stats = new[]
     {
@@ -30,25 +37,90 @@
     };
 }
 
-<section class="smart-stock-live" data-smart-stock-dashboard aria-labelledby="smartStockHeading">
+<section class="smart-stock-live" data-smart-stock-dashboard
+         data-forecast-week="@Model.ForecastWeek.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
+         aria-labelledby="smartStockHeading">
     <header class="smart-stock-live__heading mb-3">
         <div class="section-heading">
             <h2 id="smartStockHeading">BAPSM+ Smart Stock AI</h2>
-            <p class="mb-0">พยากรณ์ยอดขายรายสัปดาห์จากยอดขายและสต็อกในระบบ</p>
+            <span class="smart-stock-live__timing">@timing</span>
+            <p class="mb-0">คาดการณ์ยอดขายหนึ่งสัปดาห์จากประวัติที่มีอยู่ก่อนวันจันทร์ของสัปดาห์นั้น</p>
         </div>
         <form method="get" action="@forecastAction" class="smart-stock-live__period" data-smart-stock-period>
-            <label for="smartStockForecastDate" class="form-label mb-1">วันที่ต้องการพยากรณ์</label>
+            <label for="smartStockForecastDate" class="form-label mb-1">เลือกสัปดาห์ที่ต้องการพยากรณ์</label>
             <div class="smart-stock-live__period-controls">
-                <input id="smartStockForecastDate" name="forecastDate" type="date" class="form-control"
-                       value="@Model.Period.SelectedDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
-                       min="@Model.Period.EarliestWeek?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
-                       max="@Model.Period.LatestSelectableDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
-                       aria-describedby="smartStockWeekRange" required />
-                <button type="submit" class="btn btn-primary">ดูผลพยากรณ์</button>
+                <select id="smartStockForecastDate" name="forecastDate" class="form-select"
+                        aria-describedby="smartStockWeekLimit" disabled="@(weekCount == 0)" required>
+                    @if (weekCount == 0)
+                    {
+                        <option value="">ยังไม่มีสัปดาห์ที่เลือกได้</option>
+                    }
+                    @for (var index = 0; index < weekCount; index++)
+                    {
+                        var monday = Model.Period.CurrentWeek.AddDays(-7 * index);
+                        <option value="@monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
+                                selected="@(monday == Model.ForecastWeek)">@SmartStockForecastPeriod.FormatWeek(monday)</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary" disabled="@(weekCount == 0)">ดูผลพยากรณ์</button>
             </div>
-            <p id="smartStockWeekRange" class="mb-0">สัปดาห์จันทร์–อาทิตย์ @weekText</p>
+            <p id="smartStockWeekLimit" class="mb-0">สัปดาห์จันทร์–อาทิตย์ เลือกได้ถึงสัปดาห์ปัจจุบัน</p>
         </form>
     </header>
+
+    <section class="smart-stock-live__outlook mb-4" aria-label="สรุปการพยากรณ์">
+        <p class="smart-stock-live__summary" data-forecast-summary role="status">
+            @if (Model.ForecastSales is double forecast)
+            {
+                <text>จากยอดขายก่อนวันที่ @cutoffText โมเดลคาดว่าจะขายได้ @forecast.ToString("N0") หน่วย ในช่วง @weekText</text>
+            }
+            else
+            {
+                <text>ยังไม่มีผลพยากรณ์สำหรับช่วง @weekText</text>
+            }
+        </p>
+        <dl class="smart-stock-live__summary-cards">
+            <div class="smart-stock-live__metric smart-stock-live__metric--forecast">
+                <dt>ยอดขายที่คาดการณ์</dt>
+                <dd data-chart-forecast>@(Model.ForecastSales is double predicted ? $"{predicted:N0} หน่วย" : "—")</dd>
+                <small>ระยะเวลาพยากรณ์ 1 สัปดาห์</small>
+            </div>
+            <div class="smart-stock-live__metric">
+                <dt>ช่วงวันที่พยากรณ์</dt>
+                <dd class="smart-stock-live__metric-date">@weekText</dd>
+                <small>วันจันทร์ถึงวันอาทิตย์</small>
+            </div>
+            <div class="smart-stock-live__metric">
+                <dt>ข้อมูลล่าสุดที่ใช้พยากรณ์</dt>
+                <dd class="smart-stock-live__metric-date" data-forecast-input-through>
+                    @(inputThrough is DateOnly end ? SmartStockForecastPeriod.FormatDate(end) : "—")
+                </dd>
+                <small>วันสิ้นสุดสัปดาห์ล่าสุดของข้อมูลเข้าโมเดล</small>
+            </div>
+            <div class="smart-stock-live__metric">
+                <dt>ยอดขายจริงสะสมก่อนพยากรณ์</dt>
+                <dd data-chart-actual>@(Model.ActualSales is long actual ? $"{actual:N0} หน่วย" : "—")</dd>
+                <small>@actualText</small>
+            </div>
+            <div class="smart-stock-live__metric">
+                <dt>สินค้าเสี่ยงขาดสต็อก</dt>
+                <dd data-forecast-risk>@(Model.Analyses.Count > 0 ? $"{atRisk:N0} รายการ" : "—")</dd>
+                <small>ความเสี่ยงสูงและปานกลาง</small>
+            </div>
+        </dl>
+        @if (Model.ForecastStatus is string status)
+        {
+            <div class="smart-stock-live__notice smart-stock-live__forecast-status mb-0" role="status">
+                @status
+                @if (Model.SuggestedForecastDate is DateOnly suggested)
+                {
+                    <a asp-controller="Home" asp-action="Index"
+                       asp-route-forecastDate="@suggested.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
+                       asp-fragment="smartStockHeading">ดูสัปดาห์ @SmartStockForecastPeriod.FormatWeek(suggested) ถัดจากยอดขายล่าสุด</a>
+                }
+            </div>
+        }
+    </section>
 
     <div class="row g-3 mb-4">
         @foreach (var stat in stats)
@@ -69,26 +141,10 @@
                 <p>ยอดขายรายสัปดาห์ ไม่รวมรายการเกิน 100 หน่วย</p>
             </div>
             <div class="chart-legend">
-                <span><i class="legend-dot smart-stock-legend-actual"></i>ยอดขายจริง</span>
-                <span><i class="smart-stock-live__legend-dash" aria-hidden="true"></i>ยอดที่โมเดลคาดสำหรับ 1 สัปดาห์</span>
+                <span><i class="smart-stock-live__legend-solid" aria-hidden="true"></i>ยอดขายจริง</span>
+                <span><i class="smart-stock-live__legend-dash" aria-hidden="true"></i>ยอดขายพยากรณ์</span>
             </div>
         </div>
-        <dl class="smart-stock-live__totals" aria-live="polite">
-            <div><dt>ยอดขายจริง</dt><dd><span data-chart-actual>@(Model.ActualSales?.ToString("N0") ?? "—")</span> <small>@actualText</small></dd></div>
-            <div><dt>จำนวนที่คาดว่าจะขายได้ @weekText</dt><dd data-chart-forecast>@(Model.ForecastSales?.ToString("N0") ?? "—")</dd></div>
-        </dl>
-        @if (Model.ForecastStatus is string status)
-        {
-            <div class="smart-stock-live__notice" role="status">
-                @status
-                @if (Model.SuggestedForecastDate is DateOnly suggested)
-                {
-                    <a asp-controller="Home" asp-action="Index"
-                       asp-route-forecastDate="@suggested.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
-                       asp-fragment="smartStockHeading">ดูสัปดาห์ @suggested.ToString("dd/MM/yyyy") ถัดจากยอดขายล่าสุด</a>
-                }
-            </div>
-        }
         <div class="smart-stock-filter" aria-label="กรองตามกลุ่มสินค้า">
             <button type="button" class="btn btn-sm btn-primary" data-smart-stock-filter="all" aria-pressed="true">ทั้งหมด</button>
             @foreach (var segment in Model.Segments)
@@ -97,18 +153,18 @@
                         data-smart-stock-filter="@segment.Segment" aria-pressed="false">@segment.Label</button>
             }
         </div>
-        <div class="smart-stock-forecast-chart" data-smart-stock-chart>
+        <div class="smart-stock-forecast-chart" data-smart-stock-chart role="region" tabindex="0"
+             aria-label="กราฟรายสัปดาห์ เลื่อนแนวนอนเพื่อดูกราฟทั้งหมด">
             <p class="smart-stock-live__notice" data-chart-empty hidden>ยังไม่มีข้อมูลรายสัปดาห์สำหรับกลุ่มนี้</p>
-            <svg viewBox="0 0 700 240" role="img" aria-label="กราฟยอดขายจริงและยอดพยากรณ์รายสัปดาห์"></svg>
+            <svg viewBox="0 0 900 308" role="group" aria-label="กราฟยอดขายจริงและยอดพยากรณ์รายสัปดาห์"></svg>
         </div>
-        <p class="smart-stock-live__chart-note" data-chart-forecast-note hidden>
-            เส้นประเชื่อมยอดขายจริงล่าสุดกับจำนวนที่โมเดลคาดว่าจะขายได้ในสัปดาห์ที่เลือก
-        </p>
+        <p class="smart-stock-live__chart-detail" data-chart-point-detail aria-live="polite" hidden></p>
+        <p class="smart-stock-live__chart-detail" data-chart-comparison hidden></p>
     </section>
 
     @if (Model.StockAsOf is DateOnly stockAsOf && Model.Analyses.Count > 0)
     {
-        <p class="smart-stock-live__notice mb-2">การวิเคราะห์ย้อนหลังใช้ยอดสต็อกจากประวัติ ณ สิ้นวันที่ @stockAsOf.ToString("dd/MM/yyyy")</p>
+        <p class="smart-stock-live__notice mb-2">การวิเคราะห์ย้อนหลังใช้ยอดสต็อกจากประวัติ ณ สิ้นวันที่ @SmartStockForecastPeriod.FormatDate(stockAsOf)</p>
     }
     <div class="row g-3 mb-4">
         @foreach (var panel in panels)
@@ -213,7 +269,7 @@
                         <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
                     </div>
                     <dl class="smart-stock-live__facts">
-                        <div><dt>@(Model.StockAsOf is DateOnly stockDate ? $"สต็อก ณ {stockDate:dd/MM/yyyy}" : "สต็อกปัจจุบัน")</dt><dd data-detail="stock"></dd></div>
+                        <div><dt>@(Model.StockAsOf is DateOnly stockDate ? $"สต็อก ณ {SmartStockForecastPeriod.FormatDate(stockDate)}" : "สต็อกปัจจุบัน")</dt><dd data-detail="stock"></dd></div>
                         <div>
                             <dt>จำนวนที่คาดว่าจะขายได้</dt><dd data-detail="demand"></dd>
                             <small>คำนวณจากยอดคาดการณ์ของกลุ่มตามสัดส่วนยอดขายของสินค้านี้</small>
@@ -256,5 +312,6 @@
     </div>
 
     <script type="application/json" data-smart-stock-series>@Html.Raw(JsonSerializer.Serialize(Model.WeeklySales, jsonOptions))</script>
+    <script type="application/json" data-smart-stock-segments>@Html.Raw(JsonSerializer.Serialize(Model.Segments, jsonOptions))</script>
     <script type="application/json" data-smart-stock-analyses>@Html.Raw(JsonSerializer.Serialize(Model.Analyses, jsonOptions))</script>
 </section>

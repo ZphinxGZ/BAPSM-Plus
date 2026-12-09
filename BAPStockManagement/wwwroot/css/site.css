@@ -329,6 +329,7 @@ a:hover { color: var(--primary-hover); }
   margin-left: var(--sb-w);
   margin-top: var(--header-h);
   min-height: calc(100vh - var(--header-h));
+  min-width: 0;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -4565,6 +4566,14 @@ body.login-body {
 /* Smart Stock AI dashboard */
 #smartStockHeading { scroll-margin-top: 4rem; }
 
+.smart-stock-live {
+  --forecast-ink: #12233F;
+  --forecast-accent: #F2791E;
+  --forecast-tint: #FFF3E9;
+  --forecast-surface: #FFFFFF;
+  --forecast-border: #DEE2E6;
+}
+
 .smart-stock-live__heading {
   display: flex;
   flex-wrap: wrap;
@@ -4575,33 +4584,79 @@ body.login-body {
 
 .smart-stock-live__period .form-label { font-size: 0.82rem; font-weight: 650; }
 .smart-stock-live__period-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.smart-stock-live__period-controls input { width: auto; min-width: 10rem; }
+.smart-stock-live__period-controls select { flex: 1 1 15rem; width: auto; min-width: 0; }
 .smart-stock-live__period p { margin-top: 0.35rem; color: var(--text-3); font-size: 0.82rem; }
 .smart-stock-live__notice a { display: inline-block; margin-inline-start: 0.35rem; }
 
-.smart-stock-live__totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 2rem;
-  margin: 0 1rem 0.9rem;
+@media (max-width: 575.98px) {
+  .smart-stock-live__period { width: 100%; }
+  .smart-stock-live__period-controls select { flex-basis: 100%; }
 }
 
-.smart-stock-live__totals dt, .smart-stock-live__facts dt {
+.smart-stock-live__timing {
+  display: inline-block;
+  margin: 0.2rem 0 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 0.4rem;
+  background: var(--forecast-tint);
+  color: #783609;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.smart-stock-live__outlook {
+  padding: clamp(0.85rem, 2vw, 1.25rem);
+  background: #F0F2F5;
+  border: 1px solid var(--forecast-border);
+  border-radius: 0.8rem;
+}
+
+.smart-stock-live__summary {
+  margin: 0 0 0.85rem;
+  color: var(--forecast-ink);
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  font-weight: 700;
+}
+
+.smart-stock-live__summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.smart-stock-live__metric {
+  padding: 0.75rem 0.85rem;
+  background: var(--forecast-surface);
+  color: #212529;
+  border: 1px solid var(--forecast-border);
+  border-radius: 0.55rem;
+}
+
+.smart-stock-live__metric--forecast {
+  background: var(--forecast-tint);
+  border-inline-start: 4px solid var(--forecast-accent);
+}
+
+.smart-stock-live__metric dt, .smart-stock-live__facts dt {
   color: var(--text-3);
   font-size: 0.8rem;
 }
 
-.smart-stock-live__totals dd {
-  margin: 0;
+.smart-stock-live__metric dd {
+  margin: 0.2rem 0;
+  color: var(--forecast-ink);
   font-size: 1.35rem;
   font-weight: 750;
 }
 
-.smart-stock-live__totals small {
+.smart-stock-live__metric .smart-stock-live__metric-date { font-size: 0.98rem; }
+.smart-stock-live__metric small {
   color: var(--text-3);
   font-size: 0.75rem;
-  font-weight: 500;
 }
+
+.smart-stock-live .smart-stock-live__forecast-status { margin: 0.75rem 0 0; color: #783609; }
 
 .smart-stock-live__notice, .smart-stock-live__empty {
   margin: 0 1rem 0.9rem;
@@ -4609,22 +4664,32 @@ body.login-body {
   font-size: 0.82rem;
 }
 
-.smart-stock-live__grid { stroke: #e2e8f0; }
-.smart-stock-live svg text { fill: #475569; font-size: 11px; }
-.smart-stock-live__forecast-week { fill: #fff5eb; }
-.smart-stock-live__forecast-bridge { stroke: #c64f12; stroke-width: 2.5; stroke-dasharray: 6 4; }
-.smart-stock-live__forecast-label-bg { fill: #c64f12; }
-.smart-stock-live svg .smart-stock-live__forecast-label { fill: #fff; font-weight: 700; }
-.smart-stock-live svg .smart-stock-live__forecast-date { fill: #9a3412; font-weight: 700; }
-.smart-stock-live__legend-dash {
+.smart-stock-live__grid { stroke: var(--forecast-border); }
+.smart-stock-live svg text { fill: #475569; font-size: 12px; }
+.smart-stock-live__forecast-week { fill: var(--forecast-tint); }
+.smart-stock-live__divider { stroke: #A95A26; stroke-width: 1.5; }
+.smart-stock-live .smart-stock-actual-line { stroke: var(--forecast-ink); stroke-width: 2.5; }
+.smart-stock-live__forecast-bridge { stroke: var(--forecast-accent); stroke-width: 3; stroke-dasharray: 6 4; }
+.smart-stock-live svg .smart-stock-live__chart-heading { fill: var(--forecast-ink); font-weight: 700; }
+.smart-stock-live svg .smart-stock-live__forecast-date { fill: #783609; font-weight: 700; }
+.smart-stock-live__legend-solid, .smart-stock-live__legend-dash {
   display: inline-block;
   width: 1.15rem;
-  border-top: 2px dashed #c64f12;
   vertical-align: middle;
 }
-.smart-stock-live__chart-note { margin: 0.25rem 0 0; color: #475569; font-size: 0.78rem; }
-.smart-stock-live__point--actual { fill: #1e4e79; }
-.smart-stock-live__point--forecast { fill: #e46721; stroke: white; stroke-width: 1.5px; }
+.smart-stock-live__legend-solid { border-top: 3px solid var(--forecast-ink); }
+.smart-stock-live__legend-dash { border-top: 3px dashed var(--forecast-accent); }
+.smart-stock-live__chart-detail {
+  margin: 0.4rem 1rem 0.85rem;
+  color: var(--forecast-ink);
+  font-size: 0.82rem;
+}
+.smart-stock-live__marker { cursor: pointer; }
+.smart-stock-live__marker:focus-visible { outline: 2px solid var(--forecast-ink); outline-offset: 3px; }
+.smart-stock-live__point--actual { fill: var(--forecast-ink); }
+.smart-stock-live__point--forecast { fill: var(--forecast-accent); stroke: white; stroke-width: 1.5px; }
+.smart-stock-live .smart-stock-forecast-chart { overflow-x: auto; touch-action: pan-x pan-y; }
+.smart-stock-live .smart-stock-forecast-chart svg { min-width: 720px; height: auto; max-height: 360px; }
 .smart-stock-live [hidden] { display: none !important; }
 .smart-stock-live__preview { padding: 0 1rem 1rem; }
 .smart-stock-live__list { list-style: none; padding: 0; margin: 0; }
@@ -4721,6 +4786,4 @@ body.login-body {
 @media (max-width: 575.98px) {
   .smart-stock-live__filters { grid-template-columns: 1fr; }
   .smart-stock-live__modal .modal-content { border-radius: 0; }
-  .smart-stock-live .smart-stock-forecast-chart { overflow-x: auto; }
-  .smart-stock-live .smart-stock-forecast-chart svg { min-width: 540px; }
 }
