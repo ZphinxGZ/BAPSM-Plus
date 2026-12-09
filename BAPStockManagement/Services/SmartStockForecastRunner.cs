@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
@@ -20,15 +21,17 @@ public sealed class SmartStockForecastRunner(
     IMemoryCache cache,
     ILogger<SmartStockForecastRunner> logger)
 {
+    private const int DefaultTimeoutSeconds = 120;
+    private const string TimeoutKey = "SmartStockForecast:TimeoutSeconds";
     internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly SemaphoreSlim _forecastLock = new(1, 1);
 
     public async Task<SmartStockForecastResult> PredictAsync(
         SmartStockForecastInput input, CancellationToken cancellationToken)
     {
-        var request = JsonSerializer.Serialize(input, JsonOptions);
+        var request = JsonSerializer.SerializeToUtf8Bytes(input, JsonOptions);
         var key = nameof(SmartStockForecastRunner) + Convert.ToHexString(
-            System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(request)));
+            System.Security.Cryptography.SHA256.HashData(request));
         await _forecastLock.WaitAsync(cancellationToken);
         try
         {
@@ -50,7 +53,7 @@ public sealed class SmartStockForecastRunner(
     }
 
     private async Task<SmartStockForecastResult> RunAsync(
-        string request, CancellationToken cancellationToken)
+        byte[] request, CancellationToken cancellationToken)
     {
         var script = Path.Combine(environment.ContentRootPath, "Forecasting", "predict.py");
         if (!File.Exists(script))
@@ -65,67 +68,123 @@ public sealed class SmartStockForecastRunner(
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
             CreateNoWindow = true
         };
         startInfo.ArgumentList.Add(script);
+        startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         using var process = new Process { StartInfo = startInfo };
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        var timeoutSeconds = GetTimeoutSeconds();
+        timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+        var elapsed = Stopwatch.StartNew();
+        logger.LogInformation("Starting Smart Stock forecast worker with timeout {TimeoutSeconds}s and payload {PayloadBytes} bytes",
+            timeoutSeconds, request.Length);
 
         try
         {
+            timeout.Token.ThrowIfCancellationRequested();
             process.Start();
-            var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
-            var errors = process.StandardError.ReadToEndAsync(timeout.Token);
-            IOException? inputError = null;
+            using var stdout = process.StandardOutput;
+            using var stderr = process.StandardError;
+            var output = stdout.ReadToEndAsync(timeout.Token);
+            var errors = stderr.ReadToEndAsync(timeout.Token);
+            var input = WriteRequestAsync(process.StandardInput.BaseStream, request, timeout.Token);
+            var exit = process.WaitForExitAsync(timeout.Token);
+            var completion = Task.WhenAll(output, errors, input, exit);
             try
             {
-                await process.StandardInput.WriteAsync(request.AsMemory(), timeout.Token);
-                process.StandardInput.Close();
+                // Bound the wait even if the underlying pipe write cannot be canceled immediately.
+                await completion.WaitAsync(timeout.Token);
             }
-            catch (IOException error)
+            catch (OperationCanceledException)
             {
-                inputError = error;
+                TryStop(process);
+                // Observe pending pipe tasks after terminating the worker without extending the request.
+                _ = completion.ContinueWith(task => _ = task.Exception, CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                throw;
             }
-            await process.WaitForExitAsync(timeout.Token);
+
             var diagnostics = await errors;
             if (process.ExitCode != 0 || !string.IsNullOrWhiteSpace(diagnostics))
             {
-                logger.LogWarning("Smart Stock forecast worker exit code {ExitCode}. {Diagnostics}",
-                    process.ExitCode, diagnostics);
+                logger.LogWarning("Smart Stock forecast worker exit code {ExitCode} after {ElapsedMilliseconds} ms. Python stderr: {Diagnostics}",
+                    process.ExitCode, elapsed.ElapsedMilliseconds, diagnostics);
             }
 
-            var response = await output;
             if (process.ExitCode != 0)
             {
                 return Unavailable("Python รันโมเดลไม่สำเร็จ กรุณาตรวจสอบเวอร์ชันและแพ็กเกจบนเครื่องที่รันเว็บ");
             }
-            if (inputError != null)
+            if (await input is IOException inputError)
             {
                 throw inputError;
             }
 
-            return new(JsonSerializer.Deserialize<Dictionary<string, SmartStockForecast>>(response, JsonOptions) ?? []);
+            var predictions = JsonSerializer.Deserialize<Dictionary<string, SmartStockForecast>>(await output, JsonOptions) ?? [];
+            logger.LogInformation("Smart Stock forecast worker returned {PredictedSegmentCount} segments in {ElapsedMilliseconds} ms",
+                predictions.Count, elapsed.ElapsedMilliseconds);
+            return new(predictions);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning("Smart Stock forecast worker timed out");
+            logger.LogWarning("Smart Stock forecast worker timed out after {ElapsedMilliseconds} ms (configured timeout {TimeoutSeconds}s)",
+                elapsed.ElapsedMilliseconds, timeoutSeconds);
             return Unavailable("โมเดลใช้เวลาพยากรณ์เกินกำหนด กรุณาลองอีกครั้ง");
         }
         catch (Win32Exception error)
         {
-            logger.LogWarning(error, "Could not start Smart Stock Python executable {Executable}", startInfo.FileName);
+            logger.LogWarning(error, "Could not start Smart Stock Python executable {Executable} after {ElapsedMilliseconds} ms",
+                startInfo.FileName, elapsed.ElapsedMilliseconds);
             return Unavailable("เว็บเปิด Python สำหรับพยากรณ์ไม่ได้ กรุณาตรวจสอบการตั้งค่า Python ของเว็บ");
         }
         catch (Exception error) when (error is IOException or JsonException)
         {
-            logger.LogWarning(error, "Could not read Smart Stock forecast worker output");
+            logger.LogWarning(error, "Smart Stock forecast worker I/O or JSON failure after {ElapsedMilliseconds} ms",
+                elapsed.ElapsedMilliseconds);
             return Unavailable("เว็บอ่านผลจากโมเดลพยากรณ์ไม่ได้");
         }
         finally
         {
             TryStop(process);
         }
+    }
+
+    private static async Task<IOException?> WriteRequestAsync(Stream input, byte[] request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Closing the pipe signals EOF to json.load. Writing bytes bypasses text buffering and BOMs.
+            await using (input)
+            {
+                await input.WriteAsync(request.AsMemory(), cancellationToken);
+            }
+            return null;
+        }
+        catch (IOException error)
+        {
+            return error;
+        }
+    }
+
+    private int GetTimeoutSeconds()
+    {
+        var configured = configuration[TimeoutKey];
+        if (string.IsNullOrWhiteSpace(configured))
+        {
+            return DefaultTimeoutSeconds;
+        }
+        if (int.TryParse(configured, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds) &&
+            seconds > 0 && TimeSpan.FromSeconds(seconds).TotalMilliseconds <= uint.MaxValue - 1)
+        {
+            return seconds;
+        }
+
+        logger.LogWarning("Invalid {ConfigurationKey}; using {TimeoutSeconds}s", TimeoutKey, DefaultTimeoutSeconds);
+        return DefaultTimeoutSeconds;
     }
 
     private string GetPythonExecutable()

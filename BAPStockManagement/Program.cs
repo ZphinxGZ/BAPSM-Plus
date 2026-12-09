@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using BAPStockManagement.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddLocalEnvironmentFile();
 
 builder.Services.Configure<SeedSuperAdminOptions>(
     builder.Configuration.GetSection(SeedSuperAdminOptions.SectionName));
@@ -23,19 +24,18 @@ builder.Services.AddScoped<BAPStockManagement.Services.SmartStockDashboardServic
 
 builder.Services.AddControllersWithViews();
 
-var configuredConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
+var configuredConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(configuredConnectionString))
+{
+    throw new InvalidOperationException(
+        "Set ConnectionStrings:DefaultConnection using User Secrets or an environment variable.");
+}
+
 var connectionStringBuilder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(configuredConnectionString);
 var connectionPassword = builder.Configuration["ConnectionStrings:DefaultConnectionPassword"];
 if (!string.IsNullOrWhiteSpace(connectionPassword))
 {
     connectionStringBuilder.Password = connectionPassword;
-}
-
-if (string.IsNullOrWhiteSpace(connectionStringBuilder.Password))
-{
-    throw new InvalidOperationException(
-        "Set ConnectionStrings:DefaultConnectionPassword using User Secrets or an environment variable.");
 }
 
 builder.Services.AddDbContext<BAPStockContext>(options =>

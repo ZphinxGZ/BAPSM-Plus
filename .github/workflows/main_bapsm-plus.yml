@@ -12,6 +12,9 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: BAPStockManagement
     permissions:
       contents: read #This is required for actions/checkout
 
@@ -24,16 +27,39 @@ jobs:
           dotnet-version: '10.x'
 
       - name: Build with dotnet
-        run: dotnet build --configuration Release
+        run: dotnet build BAPStockManagement.csproj --configuration Release
 
       - name: dotnet publish
-        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+        run: dotnet publish BAPStockManagement.csproj --configuration Release --no-build --output "${{ runner.temp }}/myapp"
+
+      - name: Check forecast assets in publish output
+        env:
+          PUBLISH_DIR: ${{ runner.temp }}/myapp
+        run: |
+          $assets = @(
+            'Forecasting/predict.py'
+            'Forecasting/requirements.txt'
+            'Forecasting/model_registry.json'
+            'Forecasting/runtime_versions.json'
+            'Forecasting/sku_segments.json'
+            'Forecasting/verified_history.json'
+          )
+          $models = @(git ls-files -- Forecasting/models)
+          if ($LASTEXITCODE -ne 0 -or $models.Count -eq 0) {
+            throw 'No tracked forecast models were found.'
+          }
+          foreach ($asset in ($assets + $models)) {
+            if (!(Test-Path -LiteralPath (Join-Path $env:PUBLISH_DIR $asset) -PathType Leaf)) {
+              throw "Published file missing: $asset"
+            }
+          }
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+          path: ${{ runner.temp }}/myapp
+          if-no-files-found: error
 
   deploy:
     runs-on: windows-latest
@@ -47,7 +73,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: .net-app
-      
+
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -62,4 +88,3 @@ jobs:
           app-name: 'bapsm-plus'
           slot-name: 'Production'
           package: .
-          

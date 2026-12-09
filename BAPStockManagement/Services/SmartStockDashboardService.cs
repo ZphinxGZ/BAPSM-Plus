@@ -99,6 +99,7 @@ public sealed partial class SmartStockDashboardService(
 
         var weekly = new Dictionary<(DateOnly Week, string Segment), long>();
         var recentByProduct = new Dictionary<int, long>();
+        var includedSaleLines = 0;
         var allocationStart = forecastWeek.AddDays(-7 * DisplayWeeks);
         foreach (var row in rows)
         {
@@ -114,6 +115,7 @@ public sealed partial class SmartStockDashboardService(
 
             var key = (StartOfWeek(row.Date), product.Segment);
             weekly[key] = weekly.GetValueOrDefault(key) + quantity;
+            includedSaleLines++;
             if (row.Date >= allocationStart)
             {
                 recentByProduct[row.ProductId] = recentByProduct.GetValueOrDefault(row.ProductId) + quantity;
@@ -140,7 +142,14 @@ public sealed partial class SmartStockDashboardService(
         {
             var history = BuildForecastInput(archive, firstCompleteWeek, lastCompleteWeek,
                 forecastWeek, historyLimit, weekly);
-            if (history.History.Values.All(values => values.Count(value => value.HasValue) < 52))
+            var observedWeeks = history.History.ToDictionary(pair => pair.Key,
+                pair => pair.Value.Count(value => value.HasValue));
+            logger.LogInformation(
+                "Smart Stock forecast input from {StartWeek} to {ForecastWeek} (exclusive): {CalendarWeeks} calendar weeks, {IncludedSaleLines}/{SaleLines} database sale lines included, {ObservedWeeksBySegment} observed weeks by segment, {ActiveProductsWithRecentSales}/{ActiveProducts} active products with eligible recent sales",
+                history.StartWeek, history.ForecastWeek, (history.ForecastWeek.DayNumber - history.StartWeek.DayNumber) / 7,
+                includedSaleLines, rows.Count, string.Join(", ", observedWeeks.Select(pair => $"{pair.Key}={pair.Value}")),
+                activeProducts.Count(product => recentByProduct.ContainsKey(product.ProductId)), activeProducts.Count);
+            if (observedWeeks.Values.All(count => count < 52))
             {
                 status = "ยังมีประวัติยอดขายไม่พอสำหรับพยากรณ์";
             }

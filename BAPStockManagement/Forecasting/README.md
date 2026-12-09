@@ -10,6 +10,10 @@ $env:SmartStockForecast__PythonExecutable = (Resolve-Path obj\forecast-env\Scrip
 
 When running from the project directory, the web app can discover the virtual environment in `obj/forecast-env` automatically. For a published app, set `SmartStockForecast__PythonExecutable` to the absolute path of the installed environment's Python executable if Python is outside PATH. The forecast card reports worker failures separately from missing sales history.
 
+On Azure App Service, set `SmartStockForecast__PythonExecutable` to the installed path (for example, `C:\home\python313\python.exe`). Set `SmartStockForecast__TimeoutSeconds` to override the default of `120` seconds. The timeout covers process startup, the JSON exchange, and Python inference. Leave it unset to use the default.
+
+The application log records the forecast date range, included sale-line count, observed weeks per segment, eligible active product count, payload byte count, and worker duration. Python diagnostics from stderr appear at Warning level. Sales quantities and the request JSON are omitted from application logs.
+
 - The weekly series uses the sale transaction type already used for billing. Quantities follow each product's selling unit. The training rule excludes individual sales lines above 100 units. Weeks start on Monday in Bangkok.
 - Completed weeks in the database take precedence over the handoff history. The handoff series was extracted from the training CSV identified by `data_sha256` in `model_registry.json`. Database sales and product stock are read only.
 - The date picker selects the Monday–Sunday week containing that date. Sales inputs end before the selected Monday. Dates before the model handoff cutoff and weeks beyond the current Bangkok week are unavailable. Historical stock analysis uses signed ledger movements through the Sunday before the selected week.

@@ -1,0 +1,47 @@
+# .NET and IDE output
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.dll
+*.pdb
+*.cache
+TestResults/
+
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+forecast-env/
+
+# Local deployment output
+[Pp]ublish/
+/deploy.zip
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.publishsettings
+*.pubxml.user
+
+# Forecasting model assets are source inputs
+!/BAPStockManagement/Forecasting/models/**/*.joblib
+!/BAPStockManagement/Forecasting/models/**/*.ubj
+!/BAPStockManagement/Forecasting/models/**/*.json
