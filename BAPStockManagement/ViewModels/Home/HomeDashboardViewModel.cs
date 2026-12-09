@@ -56,8 +56,8 @@ public class HomeDashboardViewModel
 
     public IReadOnlyList<StockAlertItem> OutOfStockItems { get; set; } = [];
 
-    public SmartStockDashboardViewModel SmartStock { get; set; } = new();
-    public bool ShowSmartStock { get; set; }
+    public SmartStockDashboardViewModel? SmartStock { get; set; }
+    public bool ShowSmartStock => SmartStock is not null;
 }
 
 public sealed class SmartStockDemoRiskItem

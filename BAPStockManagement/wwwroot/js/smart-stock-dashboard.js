@@ -1,7 +1,4 @@
-(() => {
-    const dashboard = document.querySelector('[data-smart-stock-dashboard]');
-    if (!dashboard) return;
-
+function initializeSmartStockDashboard(dashboard) {
     const period = dashboard.querySelector('[data-smart-stock-period]');
     const forecastDate = period.querySelector('input[type="date"]');
     forecastDate.addEventListener('change', () => {
@@ -245,4 +242,62 @@
         }
         origin = null;
     });
-})();
+}
+
+const renderedDashboard = document.querySelector('[data-smart-stock-dashboard]');
+if (renderedDashboard) {
+    initializeSmartStockDashboard(renderedDashboard);
+}
+
+const forecastSlide = document.querySelector('[data-smart-stock-url]');
+if (forecastSlide) {
+    const status = forecastSlide.querySelector('[data-smart-stock-status]');
+    const retry = forecastSlide.querySelector('[data-smart-stock-retry]');
+    let loading = false;
+
+    async function loadForecast() {
+        if (loading) return;
+        loading = true;
+        retry.hidden = true;
+        status.textContent = 'กำลังโหลดผลพยากรณ์…';
+
+        try {
+            const response = await fetch(forecastSlide.dataset.smartStockUrl);
+            if (response.redirected) {
+                window.location.reload();
+                return;
+            }
+            if (!response.ok) throw new Error('Smart Stock request failed');
+
+            const template = document.createElement('template');
+            template.innerHTML = await response.text();
+            const dashboard = template.content.querySelector('[data-smart-stock-dashboard]');
+            if (!dashboard) throw new Error('Smart Stock response is missing');
+
+            forecastSlide.append(dashboard);
+            try {
+                initializeSmartStockDashboard(dashboard);
+            } catch (error) {
+                dashboard.remove();
+                throw error;
+            }
+            status.parentElement.remove();
+            observer.disconnect();
+        } catch {
+            status.textContent = 'โหลดผลพยากรณ์ไม่สำเร็จ';
+            retry.hidden = false;
+        } finally {
+            loading = false;
+        }
+    }
+
+    const loadWhenActive = () => {
+        if (retry.hidden && forecastSlide.classList.contains('active')) {
+            void loadForecast();
+        }
+    };
+    const observer = new MutationObserver(loadWhenActive);
+    observer.observe(forecastSlide, { attributes: true, attributeFilter: ['class'] });
+    retry.addEventListener('click', loadForecast);
+    loadWhenActive();
+}

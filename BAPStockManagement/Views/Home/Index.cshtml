@@ -171,9 +171,22 @@
             </div>
         </div>
 
-        <div class="carousel-item @(Model.ShowSmartStock ? "active" : null)">
-            @await Html.PartialAsync("_SmartStockAiDashboard", Model.SmartStock)
-        </div>
+        @if (Model.SmartStock is { } smartStock)
+        {
+            <div class="carousel-item active">
+                @await Html.PartialAsync("_SmartStockAiDashboard", smartStock)
+            </div>
+        }
+        else
+        {
+            <div class="carousel-item" data-smart-stock-url="@Url.Action("SmartStock", "Home")">
+                <div class="text-center py-5">
+                    <h2 class="h5">BAPSM+ Smart Stock AI</h2>
+                    <p role="status" data-smart-stock-status class="mb-0">กำลังโหลดผลพยากรณ์…</p>
+                    <button type="button" data-smart-stock-retry class="btn btn-outline-primary mt-3" hidden>ลองอีกครั้ง</button>
+                </div>
+            </div>
+        }
     </div>
 
     <div class="dashboard-section-carousel__navigation d-flex justify-content-center align-items-center">
@@ -1038,5 +1051,5 @@
             });
         })();
     </script>
-    <script src="~/js/smart-stock-dashboard.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/smart-stock-dashboard.js" asp-append-version="true"></script>
 }

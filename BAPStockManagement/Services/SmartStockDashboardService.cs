@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -58,6 +59,7 @@ public sealed partial class SmartStockDashboardService(
         {
             return Empty(activeProducts.Count, period, "ยังไม่พบวันสิ้นสุดข้อมูลของโมเดลสำหรับตรวจสอบสัปดาห์ย้อนหลัง");
         }
+        var salesQueryTime = Stopwatch.StartNew();
         var saleType = await saleBillService.GetPrimarySaleOutTypeIdAsync();
         if (saleType == null)
         {
@@ -70,6 +72,7 @@ public sealed partial class SmartStockDashboardService(
                           row.TxnDate < forecastWeek && (row.QtyPieces > 0 || row.QtyCases > 0))
             .Select(row => new SaleLine(row.Variant.ProductId, row.TxnDate, row.QtyPieces, row.QtyCases))
             .ToListAsync(cancellationToken);
+        salesQueryTime.Stop();
         if (rows.Count == 0)
         {
             return Empty(activeProducts.Count, period, "ยังไม่มียอดขายจากฐานข้อมูลก่อนสัปดาห์ที่เลือก");
@@ -87,10 +90,14 @@ public sealed partial class SmartStockDashboardService(
         }
 
         var skuMap = ReadAsset<SkuMap>("sku_segments.json");
+        var catalogQueryStart = Stopwatch.GetTimestamp();
         var catalog = await context.Products.AsNoTracking()
             .Select(product => new CatalogItem(product.ProductId, product.Sku, product.ProductName,
                 product.Category.CategoryName, product.Unit))
             .ToListAsync(cancellationToken);
+        logger.LogInformation(
+            "Smart Stock SQL loaded sales in {SalesQueryMilliseconds} ms and product catalog in {CatalogQueryMilliseconds} ms",
+            salesQueryTime.ElapsedMilliseconds, (long)Stopwatch.GetElapsedTime(catalogQueryStart).TotalMilliseconds);
         var products = catalog.ToDictionary(product => product.Id, product => new
         {
             Segment = MatchSegment(product, skuMap),

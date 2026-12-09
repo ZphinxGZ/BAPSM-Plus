@@ -37,6 +37,7 @@ public sealed class SmartStockForecastRunner(
         {
             if (cache.TryGetValue<SmartStockForecastResult>(key, out var cached) && cached != null)
             {
+                logger.LogInformation("Smart Stock forecast cache hit for {ForecastWeek}", input.ForecastWeek);
                 return cached;
             }
 

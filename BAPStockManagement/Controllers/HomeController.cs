@@ -32,13 +32,7 @@ public class HomeController : Controller
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
-        var products = await _context.Products
-            .AsNoTracking()
-            .Include(p => p.Category)
-            .Include(p => p.ProductVariants)
-                .ThenInclude(v => v.StockBalance)
-            .Where(p => p.IsActive && p.Category.IsActive)
-            .ToListAsync();
+        var products = await LoadActiveProductsAsync(HttpContext.RequestAborted);
         var stockPredictions = await _stockPredictionService.GetPredictionsAsync(products, today);
 
         var productStockRows = products
@@ -393,11 +387,35 @@ public class HomeController : Controller
                 prediction.DaysUntilStockout.HasValue && prediction.DaysUntilStockout <= 7),
             IncreasingSalesTrendCount = stockPredictions.Count(prediction => prediction.SalesTrend == StockSalesTrend.Increasing),
             OutOfStockItems = outOfStockItems,
-            SmartStock = await _smartStockDashboardService.GetDashboardDataAsync(products,
-                DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "SE Asia Standard Time")),
-                HttpContext.RequestAborted, forecastDate),
-            ShowSmartStock = forecastDate.HasValue
+            SmartStock = forecastDate.HasValue
+                ? await LoadSmartStockAsync(products, forecastDate)
+                : null
         });
+    }
+
+    [HttpGet]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> SmartStock()
+    {
+        var products = await LoadActiveProductsAsync(HttpContext.RequestAborted);
+        return PartialView("_SmartStockAiDashboard", await LoadSmartStockAsync(products));
+    }
+
+    private Task<List<Product>> LoadActiveProductsAsync(CancellationToken cancellationToken) =>
+        _context.Products.AsNoTracking()
+            .Include(p => p.Category)
+            .Include(p => p.ProductVariants)
+                .ThenInclude(v => v.StockBalance)
+            .Where(p => p.IsActive && p.Category.IsActive)
+            .ToListAsync(cancellationToken);
+
+    private Task<SmartStockDashboardViewModel> LoadSmartStockAsync(
+        IReadOnlyCollection<Product> products, DateOnly? forecastDate = null)
+    {
+        var today = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "SE Asia Standard Time"));
+        return _smartStockDashboardService.GetDashboardDataAsync(
+            products, today, HttpContext.RequestAborted, forecastDate);
     }
 
     public IActionResult Privacy()
