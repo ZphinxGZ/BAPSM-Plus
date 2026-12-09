@@ -3170,37 +3170,111 @@ code {
   font-weight: 600;
 }
 
-.dashboard-section-carousel .carousel-inner {
-  overflow: hidden;
-  cursor: grab;
-  touch-action: pan-y;
+.dashboard-section-carousel {
+  --dashboard-arrow-size: 40px;
+  --dashboard-rail: 48px;
+  scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 0.5rem);
 }
 
-.dashboard-section-carousel.is-pointer-pressed {
-  user-select: none;
-  -webkit-user-select: none;
+.dashboard-section-carousel.has-viewport-arrows > .carousel-inner {
+  width: calc(100% - 2 * var(--dashboard-rail));
+  margin-inline: var(--dashboard-rail);
 }
 
-.dashboard-section-carousel.is-pointer-dragging .carousel-inner {
-  cursor: grabbing;
+.dashboard-section-carousel__arrow {
+  display: none;
+  position: fixed;
+  top: calc((100dvh + var(--header-h) + env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--dashboard-arrow-size)) / 2);
+  z-index: 40;
+  place-items: center;
+  width: var(--dashboard-arrow-size);
+  height: var(--dashboard-arrow-size);
+  padding: 0;
+  border: 1px solid #DEE2E6;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #6C757D;
+  line-height: 1;
 }
 
-#dashboardSectionCarousel .carousel-inner.is-pointer-dragging .carousel-item.dashboard-carousel-drag-current {
-  display: block;
-  position: relative;
-  float: none;
-  width: 100%;
-  margin-right: 0;
+.has-viewport-arrows > .dashboard-section-carousel__arrow { display: grid; }
+.dashboard-section-carousel__arrow--previous { left: var(--dashboard-left); }
+.dashboard-section-carousel__arrow--next { left: calc(var(--dashboard-right) - var(--dashboard-arrow-size)); }
+
+.dashboard-section-carousel__arrow:not(:disabled):hover {
+  background: #E9ECEF;
+  color: #495057;
 }
 
-#dashboardSectionCarousel .carousel-inner.is-pointer-dragging .carousel-item.dashboard-carousel-drag-neighbor {
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  float: none;
-  width: 100%;
-  margin-right: 0;
+.dashboard-section-carousel__arrow:disabled {
+  color: #CED4DA;
+  cursor: default;
+}
+
+.dashboard-section-carousel__arrow:focus-visible,
+.dashboard-section-carousel__tabs button:focus-visible {
+  outline: 2px solid #495057;
+  outline-offset: 2px;
+}
+
+.dashboard-section-carousel__position {
+  display: none;
+  margin: 0 var(--dashboard-rail) 0.6rem;
+  color: #6C757D;
+  font-size: 0.82rem;
+}
+
+.has-viewport-arrows > .dashboard-section-carousel__position { display: block; }
+
+.dashboard-section-carousel__tabs {
+  position: sticky;
+  top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 0.85rem;
+  padding-block: 4px;
+  padding-left: max(4px, env(safe-area-inset-left, 0px));
+  padding-right: max(4px, env(safe-area-inset-right, 0px));
+  background: #E9ECEF;
+  border: 1px solid #DEE2E6;
+  border-radius: 8px;
+  touch-action: pan-y pinch-zoom;
+}
+
+.has-viewport-arrows > .dashboard-section-carousel__tabs { display: none; }
+
+.dashboard-section-carousel:not(.has-viewport-arrows) #smartStockHeading {
+  scroll-margin-top: calc(var(--header-h) + 4rem + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 575.98px) {
+  .dashboard-overview-summary .stat-card { padding: 0.75rem 0.65rem; gap: 0.4rem; }
+  .dashboard-overview-summary .stat-card > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  .dashboard-overview-summary .stat-icon { width: 1.6rem; height: 1.6rem; font-size: 0.8rem; }
+}
+
+.dashboard-section-carousel__tabs button {
+  min-height: 44px;
+  padding: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #6C757D;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.dashboard-section-carousel__tabs button[aria-selected="true"] {
+  background: #FFFFFF;
+  border-color: #DEE2E6;
+  color: #12233F;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-section-carousel > .carousel-inner > .carousel-item { transition: none; }
 }
 
 .dashboard-section-carousel__navigation {
